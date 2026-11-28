@@ -1,0 +1,150 @@
+# CLAUDE.md — Student Deals Map
+
+@AGENTS.md
+
+Permanent instructions for working on this repository. Read this file and
+[`PROJECT_PLAN.md`](PROJECT_PLAN.md) before every task.
+
+## Project
+
+Mobile-first web app that helps university students in **Prishtinë, Kosovo** find businesses
+with student discounts (map, list, search, categories, nearby, business pages, reports).
+Businesses submit listings without accounts; invite-only admins moderate and verify everything.
+
+- Plan & requirements: `PROJECT_PLAN.md`
+- Database spec, RLS matrix: `docs/database.md`
+- Architecture decisions (ADRs): `docs/decisions.md`
+
+## Current status
+
+- **Milestone 1 — Planning & architecture:** complete; decisions D-01 … D-15 approved 2026-11-28.
+- **Milestone 2 — Initialization & deployment setup:** local tooling done (Next.js, strict TS,
+  Tailwind, ESLint, Prettier, Vitest, Playwright, env validation, security headers, Supabase CLI
+  config, CI workflow). Open items need the owner: Docker Desktop, GitHub repo, first commit/push,
+  Vercel import and deploy verification. Checklist: `PROJECT_PLAN.md` §17.
+- Do not start Milestone 3 without explicit owner approval.
+
+Update this section at the end of every milestone.
+
+## Working agreement
+
+The owner reviews and approves each milestone. Work one milestone at a time.
+
+1. Inspect the existing project before modifying files.
+2. Never overwrite working code unnecessarily; prefer small, focused edits.
+3. Never hardcode credentials, keys, URLs of environments, or secrets.
+4. Never expose the Supabase secret (service-role) key to the browser, logs, or the repo.
+5. Never disable or weaken security (RLS, auth checks, validation, Turnstile) to make something
+   work or to make tests pass.
+6. Strict TypeScript. No `any`, no `@ts-ignore` without a written justification.
+7. Write reusable components; check `components/ui` before creating a new primitive.
+8. Use realistic mock data only where appropriate (Milestone 3 UI, local/staging seed). Never in production.
+9. Record architectural decisions in `docs/decisions.md` (new ADR or status change).
+10. Write automated tests for critical features (see Testing).
+11. Run all checks before declaring work complete.
+12. Report unfinished or untested work honestly, including known issues.
+13. Keep `PROJECT_PLAN.md` updated (checklists, decisions, scope changes).
+14. Keep `CLAUDE.md` updated (status, commands, conventions).
+15. Never claim a test passed unless it was actually executed in this session; report the command and result.
+16. Do not add dependencies without stating why; prefer the platform and existing deps.
+17. Ask the owner before anything irreversible or external: creating accounts, deploying to
+    production, applying migrations to production, rotating keys, deleting data.
+
+## Tech stack
+
+Next.js (App Router) · React · TypeScript (strict) · Tailwind CSS · Supabase (Postgres, Auth,
+Storage) · Leaflet + React Leaflet · Zod · Vitest · Playwright · Vercel · GitHub.
+Exact versions: see `package.json` (pinned in Milestone 2).
+
+## Commands
+
+| Command                                     | Purpose                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run check`                             | lint + typecheck + format check + unit tests + build (run before reporting) |
+| `npm run dev`                               | Local dev server (http://localhost:3000)                                    |
+| `npm run lint`                              | ESLint                                                                      |
+| `npm run typecheck`                         | `next typegen` + `tsc --noEmit`                                             |
+| `npm run format` / `format:check`           | Prettier                                                                    |
+| `npm run test`                              | Vitest unit/component tests                                                 |
+| `npm run test:e2e`                          | Playwright (dev server locally; production build when `CI=1`)               |
+| `npm run build`                             | Production build                                                            |
+| `npm run db:start` / `db:stop` / `db:reset` | Local Supabase (Docker) / reset + seed                                      |
+| `npm run db:test`                           | pgTAP tests (`supabase test db`)                                            |
+| `npm run db:types`                          | Regenerate `types/database.ts`                                              |
+
+**Definition of done for any change:** lint, typecheck, unit tests and build pass; relevant
+E2E/DB tests pass; docs updated; result reported with the commands actually run.
+
+## Architecture rules
+
+- `app/` routes compose; `components/` render; no Supabase calls in client components.
+- `lib/db/*` is the only module that queries Supabase tables or RPCs.
+- `lib/services/*` holds business rules (approval, verification, rate limiting, image pipeline).
+- `lib/validation/*` Zod schemas are the single source of truth for input shape;
+  the same schema validates on the client (UX) and server (authority).
+- Server Actions: `'use server'` → parse with Zod → auth check (admin actions) → service → revalidate.
+- `lib/supabase/admin.ts` (secret key) starts with `import 'server-only'` and is imported **only**
+  by the public submission/report services and the admin image-copy step. Never use it for admin
+  CRUD — admin CRUD uses the admin's session so RLS applies.
+- Admin pages: protected layout calls `requireAdmin()`; every admin Server Action calls it again.
+  Proxy/middleware redirects are UX, not security.
+- Server-side auth checks use `getClaims()`/`getUser()`, never `getSession()` alone.
+- Leaflet components are client-only (`'use client'` + `next/dynamic` with `ssr: false`).
+- Public data fetching uses the cookie-less anon client so pages stay cacheable; admin
+  mutations revalidate affected tags/paths.
+- URL search params hold discovery state (`q`, `kategoria`, `afer`); no global state library.
+
+## Database rules
+
+- Schema changes only via new files in `supabase/migrations/` (never edit an applied migration).
+- Every new table: RLS enabled in the same migration, explicit grants, policies, pgTAP tests.
+- Functions use `set search_path = ''` and schema-qualified names; prefer `SECURITY INVOKER`.
+- Policies call helpers as `(select public.is_admin())` / `(select auth.uid())` for performance.
+- "Expired" is derived from `expires_at` vs `public.today_local()` (Europe/Belgrade); do not store it.
+- Regenerate `types/database.ts` after every migration.
+- Never apply migrations to production without owner approval.
+
+## Security rules
+
+- Public (`anon`) role has **no write access** to any table or private bucket.
+- Public writes (submissions, reports, images) only through Server Actions:
+  Zod → honeypot → Turnstile → IP-hash rate limit → narrow insert.
+- Uploads: JPEG/PNG/WebP only (no SVG), magic-byte check, size caps, random object names,
+  private bucket until admin approval.
+- User text is rendered as plain text only. No `dangerouslySetInnerHTML` with user data.
+- IP addresses are stored only as HMAC hashes; geolocation is never stored.
+- Never log secrets, tokens, contact details, or full request bodies.
+- `.env*` files are git-ignored except `.env.example` (names only, no values).
+
+## UI / content rules
+
+- **All public-facing text is in Albanian** and lives in `lib/i18n/sq.ts` — no inline copy in
+  components. Admin UI is Albanian too (D-08); admin URL paths are English. Code, comments, commits, docs: English.
+- `<html lang="sq">`; dates via `Intl.DateTimeFormat('sq', …)` in `Europe/Belgrade`; currency EUR.
+- Proper Albanian characters (ë, ç) in UI text; ASCII transliteration only in slugs/URLs.
+- Design: white/light-grey surfaces, near-black text, a single green accent reserved for
+  verified state, small consistent radii, hairline borders, subtle 150–220 ms motion,
+  `prefers-reduced-motion` respected. No heavy gradients, no decorative animation,
+  no "generic AI landing page" patterns.
+- Mobile-first (360 px up), touch targets ≥ 44 px, WCAG 2.2 AA, list view as map alternative.
+- Every data view has loading (skeleton), empty and error states.
+
+## Testing rules
+
+- Unit (Vitest): all logic in `lib/` — schemas, slugify, date/expiry/verification, geo, security helpers.
+- Component: cards and forms with meaningful states.
+- DB (pgTAP): RLS for every table × role (anon, authenticated, admin aal1, admin aal2).
+- E2E (Playwright): discovery, business page, submission, report, admin approval; mobile + desktop.
+- Non-production uses Cloudflare Turnstile **test keys**; never bypass verification in code paths.
+- Do not skip, delete or loosen a failing test to make CI green; fix the cause or report it.
+
+## Git conventions
+
+- Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Conventional Commit messages.
+- `main` is production; merge via PR with green CI. Commit/push only when the owner asks.
+
+## Environment notes
+
+- Windows + PowerShell; Node 24 LTS, npm 11.
+- The project must live outside OneDrive (D-01); target path `C:\dev\student-deals-map`.
+- Local Supabase requires Docker Desktop (WSL2).

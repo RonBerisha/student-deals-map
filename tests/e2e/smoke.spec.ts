@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test";
+
+import { sq } from "../../lib/i18n/sq";
+
+test("home page loads in Albanian", async ({ page }) => {
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  await expect(page.locator("html")).toHaveAttribute("lang", "sq");
+  await expect(page).toHaveTitle(sq.meta.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(sq.home.title);
+});
+
+test("responses carry the baseline security headers", async ({ request }) => {
+  const response = await request.get("/");
+  const headers = response.headers();
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["x-powered-by"]).toBeUndefined();
+});
