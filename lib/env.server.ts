@@ -3,8 +3,8 @@ import "server-only";
 import { parseServerEnv, type ServerEnv } from "./env";
 
 /**
- * Secret, server-only environment. Importing this file from a Client Component fails the build.
- * Never log these values.
+ * Server-only secrets. `server-only` makes any client-component import a build error,
+ * so these values can never reach the browser bundle.
  */
 export const serverEnv: ServerEnv = parseServerEnv({
   SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,

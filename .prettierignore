@@ -6,6 +6,7 @@ node_modules/
 playwright-report/
 test-results/
 supabase/.temp/
+supabase/.branches/
 package-lock.json
 next-env.d.ts
 supabase/config.jsonc

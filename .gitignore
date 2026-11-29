@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
 
 # next.js
 /.next/
@@ -30,7 +34,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: never commit values; .env.example holds names only
 .env*
 !.env.example
 
@@ -41,12 +45,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# playwright
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-
-# supabase
-/supabase/.temp/
-/supabase/.branches/
+# supabase local state
+supabase/.temp/
+supabase/.branches/

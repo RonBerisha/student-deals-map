@@ -3,77 +3,95 @@ import { describe, expect, it } from "vitest";
 import { parsePublicEnv, parseServerEnv, resolveSiteUrl } from "@/lib/env";
 
 describe("parsePublicEnv", () => {
-  it("treats empty strings from .env.example as unset", () => {
-    const env = parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "", NEXT_PUBLIC_SUPABASE_URL: "" });
-    expect(env.NEXT_PUBLIC_SITE_URL).toBeUndefined();
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
+  it("accepts an empty environment (all optional in Milestone 2)", () => {
+    expect(parsePublicEnv({})).toEqual({});
   });
 
-  it("accepts valid URLs", () => {
-    const env = parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co" });
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://abc.supabase.co");
+  it("treats empty strings as unset", () => {
+    expect(parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "  " }).NEXT_PUBLIC_SUPABASE_URL).toBe(
+      undefined,
+    );
   });
 
-  it("rejects non-http URLs", () => {
+  it("accepts valid http(s) URLs", () => {
+    const env = parsePublicEnv({
+      NEXT_PUBLIC_SITE_URL: "https://example.com",
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    });
+    expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://example.com");
+    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("http://127.0.0.1:54321");
+  });
+
+  it("rejects non-http URL schemes", () => {
     expect(() => parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "javascript:alert(1)" })).toThrow(
       /NEXT_PUBLIC_SITE_URL/,
     );
   });
 
-  it("requires tile URL templates to use https", () => {
-    const tiles = "https://api.maptiler.com/maps/dataviz-light/{z}/{x}/{y}.png";
-    expect(parsePublicEnv({ NEXT_PUBLIC_MAP_TILE_URL: tiles }).NEXT_PUBLIC_MAP_TILE_URL).toBe(
-      tiles,
-    );
+  it("requires https for the map tile URL", () => {
     expect(() =>
-      parsePublicEnv({ NEXT_PUBLIC_MAP_TILE_URL: "http://tiles/{z}/{x}/{y}" }),
-    ).toThrow();
+      parsePublicEnv({ NEXT_PUBLIC_MAP_TILE_URL: "http://tiles.example.com/{z}/{x}/{y}.png" }),
+    ).toThrow(/must start with https/);
   });
 });
 
 describe("parseServerEnv", () => {
   it("rejects a short IP hash secret without echoing its value", () => {
     const secret = "too-short-secret";
+    let message = "";
     try {
       parseServerEnv({ IP_HASH_SECRET: secret });
-      expect.unreachable("expected parseServerEnv to throw");
     } catch (error) {
-      expect(String(error)).toMatch(/IP_HASH_SECRET/);
-      expect(String(error)).not.toContain(secret);
+      message = error instanceof Error ? error.message : String(error);
     }
+    expect(message).toMatch(/IP_HASH_SECRET/);
+    expect(message).not.toContain(secret);
   });
 
-  it("accepts a 32+ character secret", () => {
-    const env = parseServerEnv({ IP_HASH_SECRET: "x".repeat(32) });
-    expect(env.IP_HASH_SECRET).toHaveLength(32);
+  it("accepts a 32+ character IP hash secret", () => {
+    const secret = "x".repeat(32);
+    expect(parseServerEnv({ IP_HASH_SECRET: secret }).IP_HASH_SECRET).toBe(secret);
   });
 });
 
 describe("resolveSiteUrl", () => {
-  it("prefers the explicit site URL", () => {
+  it("prefers NEXT_PUBLIC_SITE_URL", () => {
     expect(
-      resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "https://example.com", VERCEL_URL: "x.vercel.app" })
-        .href,
-    ).toBe("https://example.com/");
+      resolveSiteUrl({
+        NEXT_PUBLIC_SITE_URL: "https://zbritje.example",
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "student-deals-map.vercel.app",
+      }).origin,
+    ).toBe("https://zbritje.example");
   });
 
-  it("uses the production domain in Vercel production", () => {
+  it("uses the Vercel production domain in production", () => {
     expect(
       resolveSiteUrl({
         VERCEL_ENV: "production",
-        VERCEL_PROJECT_PRODUCTION_URL: "deals.example.com",
-        VERCEL_URL: "deploy-123.vercel.app",
-      }).href,
-    ).toBe("https://deals.example.com/");
+        VERCEL_PROJECT_PRODUCTION_URL: "student-deals-map.vercel.app",
+        VERCEL_URL: "student-deals-map-abc123.vercel.app",
+      }).origin,
+    ).toBe("https://student-deals-map.vercel.app");
   });
 
-  it("uses the deployment URL in previews", () => {
+  it("uses the deployment URL on previews", () => {
     expect(
-      resolveSiteUrl({ VERCEL_ENV: "preview", VERCEL_URL: "deploy-123.vercel.app" }).href,
-    ).toBe("https://deploy-123.vercel.app/");
+      resolveSiteUrl({
+        VERCEL_ENV: "preview",
+        VERCEL_PROJECT_PRODUCTION_URL: "student-deals-map.vercel.app",
+        VERCEL_URL: "student-deals-map-abc123.vercel.app",
+      }).origin,
+    ).toBe("https://student-deals-map-abc123.vercel.app");
   });
 
   it("falls back to localhost", () => {
-    expect(resolveSiteUrl({}).href).toBe("http://localhost:3000/");
+    expect(resolveSiteUrl({}).origin).toBe("http://localhost:3000");
+  });
+
+  it("throws on an invalid explicit site URL", () => {
+    expect(() => resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "not a url" })).toThrow(
+      /NEXT_PUBLIC_SITE_URL/,
+    );
   });
 });

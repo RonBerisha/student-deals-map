@@ -1,20 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 3000;
 const isCI = Boolean(process.env.CI);
+const PORT = 3000;
+const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "tests/e2e",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   workers: isCI ? 1 : undefined,
-  reporter: isCI ? [["github"], ["html", { open: "never" }]] : [["list"]],
+  reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: `http://localhost:${port}`,
-    trace: "on-first-retry",
+    baseURL,
     locale: "sq-AL",
     timezoneId: "Europe/Belgrade",
+    trace: "on-first-retry",
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
@@ -22,9 +23,9 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
-    // CI tests the production build (built in an earlier step); locally the dev server is used.
+    // CI tests the production build; locally the dev server is faster to iterate on.
     command: isCI ? "npm run start" : "npm run dev",
-    url: `http://localhost:${port}`,
+    url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },

@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Baseline tokens only. The full design system (surfaces, accent, radii, motion)
- * is defined in Milestone 3 — see PROJECT_PLAN.md §9.
- */
 :root {
   --background: #ffffff;
   --foreground: #18181b;

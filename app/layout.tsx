@@ -8,6 +8,7 @@ import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  // latin-ext covers Albanian ë and ç.
   subsets: ["latin", "latin-ext"],
 });
 

@@ -18,10 +18,10 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
 ## Current status
 
 - **Milestone 1 — Planning & architecture:** complete; decisions D-01 … D-15 approved 2026-11-28.
-- **Milestone 2 — Initialization & deployment setup:** local tooling done (Next.js, strict TS,
-  Tailwind, ESLint, Prettier, Vitest, Playwright, env validation, security headers, Supabase CLI
-  config, CI workflow). Open items need the owner: Docker Desktop, GitHub repo, first commit/push,
-  Vercel import and deploy verification. Checklist: `PROJECT_PLAN.md` §17.
+- **Milestone 2 — Initialization & deployment setup:** restarted from scratch 2026-11-29 on branch
+  `chore/m2-restart`. Local tooling done and verified (Next.js 16.4, strict TS 6.0, Tailwind 4, ESLint 9,
+  Prettier, Vitest, Playwright, env validation, security headers, Supabase CLI config, CI, Dependabot).
+  Local Supabase (`db:start`) verified. Open: new GitHub repo + push, Vercel import. Checklist: `PROJECT_PLAN.md` §17.
 - Do not start Milestone 3 without explicit owner approval.
 
 Update this section at the end of every milestone.
@@ -148,3 +148,10 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - Windows + PowerShell; Node 24 LTS, npm 11.
 - The project must live outside OneDrive (D-01); target path `C:\dev\student-deals-map`.
 - Local Supabase requires Docker Desktop (WSL2).
+- Windows Smart App Control blocks unsigned native binaries (rolldown, rollup native). Vitest runs on
+  Vite 7 with the `@rollup/wasm-node` override (ADR-015). Never suggest disabling Smart App Control;
+  re-test before upgrading Vite or removing the override.
+- Version caps: ESLint 9 (eslint-plugin-react lacks ESLint 10 support); TypeScript `<6.1`
+  (typescript-eslint peer range); `@types/node` 24 (matches Node). Dependabot ignores these majors.
+- Next.js 16.4 differs from older docs (Cache Components, `proxy` instead of middleware): read
+  `node_modules/next/dist/docs/` before writing Next.js code.

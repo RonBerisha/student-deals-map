@@ -12,7 +12,7 @@ Vitest · Playwright · Vercel.
 
 ## Getting started
 
-Requirements: Node.js 24 (see `.nvmrc`), npm 11. Docker Desktop for the local database (Milestone 4).
+Requirements: Node.js 24 (see `.nvmrc`), npm 11. Docker Desktop (WSL2) for the local database.
 
 ```bash
 npm install

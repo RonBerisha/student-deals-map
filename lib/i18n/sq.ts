@@ -1,18 +1,17 @@
 /**
- * All public-facing UI text, in Albanian. Components must not inline user-facing copy.
- * (ADR-012)
+ * Albanian (sq) UI copy. All public-facing text lives here (CLAUDE.md UI rules).
  */
 export const sq = {
   meta: {
     siteName: "Student Deals Map",
     title: "Student Deals Map — Zbritje për studentë në Prishtinë",
     description:
-      "Zbuloni bizneset në Prishtinë që ofrojnë zbritje për studentë: në hartë, sipas kategorisë dhe afër jush.",
+      "Gjej bizneset në Prishtinë që ofrojnë zbritje për studentë — në hartë, në listë dhe pranë teje.",
   },
   home: {
     eyebrow: "Prishtinë",
     status: "Së shpejti",
     title: "Zbritjet për studentë, në një hartë.",
-    lead: "Po ndërtojmë platformën që ju ndihmon të gjeni bizneset në Prishtinë me oferta të verifikuara për studentë.",
+    lead: "Po ndërtojmë një hartë të verifikuar të bizneseve që u ofrojnë zbritje studentëve në Prishtinë.",
   },
 } as const;

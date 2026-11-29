@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 2 — Initialization & deployment setup: local setup done; waiting on owner account setup (GitHub, Vercel, Docker)** — see §17
+> Status: **Milestone 2 — Initialization & deployment setup: restarted 2026-11-29; local setup done on `chore/m2-restart`; GitHub and Vercel pending** — see §17
 > Last updated: 2026-11-28
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -808,22 +808,26 @@ Details and alternatives in [`docs/decisions.md`](docs/decisions.md).
 
 ## 17. Milestone 2 checklist
 
-- [x] (D-01) Project moved to `C:\dev\student-deals-map` (the OneDrive copy holds only the original docs)
-- [x] `git init -b main`; `.gitignore` (keeps `.env.example`, ignores Playwright/Supabase temp output); `.gitattributes` (LF)
-- [x] Next.js 16.4.6 scaffolded (App Router, TypeScript, Tailwind 4, ESLint, no `src/`); Cache Components enabled (ADR-016)
-- [x] Exact versions pinned (`.npmrc save-exact`), `engines.node` 24, `.nvmrc`
-- [x] Strict TS extras: `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`
-- [x] Prettier; ESLint 9 (Next config's React plugin does not support ESLint 10 yet)
-- [x] Vitest 5 on Vite 7 + rollup WASM (Windows Smart App Control workaround, ADR-015); Testing Library + jsdom
-- [x] Playwright: desktop Chromium, mobile Chromium (Pixel 7), mobile WebKit (iPhone 15); `sq-AL` locale, Europe/Belgrade timezone
-- [x] `lib/env.ts` + `lib/env.server.ts` (Zod), `.env.example`
-- [x] Baseline security headers + CSP (`lib/security/headers.ts`), `poweredByHeader: false`
-- [x] Albanian placeholder page (`lang="sq"`, strings in `lib/i18n/sq.ts`, Geist)
-- [x] `supabase init` → `supabase/config.jsonc` (Postgres 17); auth hardening deferred to M4/M7
-- [x] npm scripts incl. `check`, `db:*`
-- [x] GitHub Actions CI (lint, typecheck, format, unit, build, e2e) + Dependabot
-- [ ] **Owner:** install Docker Desktop → verify `npm run db:start` (blocked: Docker not installed)
-- [ ] **Owner:** create GitHub repo, enable secret scanning + push protection + Dependabot alerts
-- [ ] First commit + push (on owner's go-ahead); branch protection on `main` requiring CI
-- [ ] **Owner:** import repo in Vercel → verify preview + production deploy and headers
+Restarted from scratch on 2026-11-29 on branch `chore/m2-restart` (owner request; Milestone 1 docs
+unchanged). The first attempt is preserved in git history (`41ed4eb`).
+
+- [x] (D-01) Project at `C:\dev\student-deals-map` (the OneDrive copy holds only the original docs)
+- [x] Next.js 16.4.6 scaffolded with `create-next-app` (App Router, TypeScript, Tailwind 4, ESLint, no `src/`, Cache Components — ADR-016)
+- [x] Exact versions pinned (`.npmrc` `save-exact` + `engine-strict`), `engines.node` 24, `.nvmrc`; `.gitattributes` (LF)
+- [x] TypeScript 6.0.3 (newest version typescript-eslint supports, `<6.1`); strict extras `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`; `types: ["node"]` explicit (TS 6 default is none)
+- [x] ESLint 9.39.5 (eslint-plugin-react does not support ESLint 10) with `no-explicit-any`, `ban-ts-comment`, `consistent-type-imports` as errors; Prettier 3.10
+- [x] Vitest 5 on Vite 7.3.8 + `@rollup/wasm-node` override (Smart App Control, ADR-015); Testing Library + jsdom
+- [x] Playwright 1.65: desktop Chromium, mobile Chromium (Pixel 7), mobile WebKit (iPhone 15); `sq-AL`, Europe/Belgrade; dev server locally, production build with `CI=1`
+- [x] `lib/env.ts` + `lib/env.server.ts` (Zod, values never echoed in errors), `.env.example` (names only)
+- [x] Security headers + CSP (`lib/security/headers.ts`), `poweredByHeader: false`
+- [x] Albanian placeholder page (`lang="sq"`, strings in `lib/i18n/sq.ts`, Geist with `latin-ext`)
+- [x] `supabase init` → `supabase/config.jsonc` (Postgres 17, defaults); auth hardening in M4/M7
+- [x] npm scripts incl. `check`, `typecheck`, `db:*`
+- [x] GitHub Actions CI (actions v7: lint, typecheck, format, unit, build, e2e) + Dependabot (majors of eslint, vite, `@types/node`, typescript ignored)
+- [x] Verified locally 2026-11-29: `npm run check` green (20 unit tests), Playwright 6/6 on production build and on dev server, `npm audit` 0 vulnerabilities
+- [ ] **Owner:** delete the old GitHub repo and the old Vercel project, then create a new empty GitHub repo `student-deals-map`
+- [ ] Merge `chore/m2-restart` into `main`, push to the new repo, CI green
+- [ ] GitHub settings: Dependabot alerts + security updates; secret scanning, push protection and an enforced `main` ruleset if the repo is public (not available on a private free repo)
+- [ ] Vercel: import the new repo → verify production + preview deploys and headers
+- [x] WSL2 + Docker Desktop 29.9.3 installed (owner); `npm run db:start` verified 2026-11-29: Postgres 17.12, Auth health 200, Studio and Mailpit respond. Known Windows issue: the `vector` log shipper restarts (needs the Docker daemon on unauthenticated `tcp://localhost:2375` — deliberately not enabled); only Studio's log views are affected
 - [ ] Owner approval of Milestone 2
