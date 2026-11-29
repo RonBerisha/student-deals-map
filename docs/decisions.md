@@ -22,10 +22,12 @@ Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 | 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                  |
 | 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)         |
 | 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default) |
-| 017 | Demo data only locally and on previews; production stays "coming soon"    | Proposed (M3) — owner to confirm            |
+| 017 | Demo data only locally and on previews; production stays "coming soon"    | Accepted 2026-11-29 (owner, M3)             |
 | 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)         |
 | 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)         |
 | 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Accepted 2026-11-29 (M3, technical)         |
+| 021 | Public GitHub repository during development (deviates from D-14)          | Accepted 2026-11-29 (owner)                 |
+| 022 | E2E map coverage with a placeholder tile server                           | Accepted 2026-11-29 (M3, technical)         |
 
 ---
 
@@ -193,6 +195,10 @@ metadata or RSC payloads. Locally and on PR previews a banner labels all content
 Demo businesses are fictional, with placeholder contacts (`example.com`, `+383 38 000 0xx`).
 **Consequences.** Production shows the placeholder until real data exists (Milestone 4+ data,
 public launch in Milestone 9). The gate is removed when the facade switches to Supabase.
+**Status.** Accepted by the owner 2026-11-29 (merged PR #3 and approved the gap plan keeping the
+gate). The first production deploy failed on a gate-only code path (`generateMetadata()` reading
+`params` while the page was static); since then CI also builds with `VERCEL_ENV=production` and
+`scripts/check-production-gate.mjs` fails the build if any prerendered HTML/RSC file contains demo data.
 
 ## ADR-018 — Albanian formatting without runtime `sq` locale data
 
@@ -224,3 +230,25 @@ Known slugs are prerendered via `generateStaticParams` (fast regardless); unknow
 real 404 status (covered by E2E).
 **Consequences.** Navigations to these pages wait for the prerendered page instead of showing an
 instant skeleton; acceptable because the pages are static and small.
+
+## ADR-021 — Public GitHub repository during development (deviates from D-14)
+
+**Context.** D-14 planned a private repository until launch. On a free personal account, a private
+repository gets neither secret scanning nor push protection, and branch rulesets are not enforced.
+**Decision.** The owner made `RonBerisha/student-deals-map` public on 2026-11-29. Secret scanning,
+push protection, Dependabot (alerts, malware alerts, security updates) and the enforced ruleset
+"Protect main" (PR + green CI required, no deletions or force pushes) are on.
+**Consequences.** Code and planning documents are readable by anyone; security does not rely on
+obscurity. Rules that follow: `.env.example` holds names only, real values live in `.env.local`
+and Vercel; commit authors use the GitHub noreply address (history was rewritten once, before
+the repository was recreated, to remove a personal email).
+
+## ADR-022 — E2E map coverage with a placeholder tile server
+
+**Context.** CI has no map provider key (and must never get a real one), so the map showed only its
+fallback in CI and keyboard/marker behaviour was untested there.
+**Decision.** CI sets `NEXT_PUBLIC_MAP_TILE_URL=https://tiles.e2e.invalid/{z}/{x}/{y}.png`. The map
+and its markers render; a shared Playwright fixture (`tests/e2e/fixtures.ts`) answers those tile
+requests with a transparent PNG so `networkidle` never stalls on an unresolvable host.
+**Consequences.** Keyboard selection, zoom-button size and axe scans cover the real map in CI.
+All E2E specs import `test`/`expect` from `./fixtures`.
