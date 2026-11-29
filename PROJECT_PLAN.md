@@ -884,7 +884,7 @@ Gap closure after the Phase 1 review (branch `fix/m3-gaps`, owner-approved plan,
 - [x] Stage 5 — app icon (`app/icon.svg`, `app/apple-icon.tsx`) replaces the Next.js favicon
 - [x] Stage 6 — ADR-017 accepted, ADR-021 (public repo), ADR-022; doc drift fixed (§8, §11, §12.2, D-14)
 - [ ] **Owner:** review on phone and desktop, incl. Albanian copy (exit criterion)
-- [ ] **Owner:** set Vercel Function Region to `fra1` (Frankfurt) before Milestone 4
+- [x] Vercel Function Region `fra1` — done in Milestone 4 via `vercel.json`
 - [ ] Owner approval of Milestone 3
 
 Deferred by plan (not Milestone 3): real search/filters/nearby and marker clustering (M5); report and
@@ -909,10 +909,12 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
 - [x] Verified locally 2026-11-29: pgTAP 148/148; `npm run check` (83 unit tests, build prerendered from the database);
       Playwright 108/108 on dev server and production build; production-gate build clean; database outage shows the
       Albanian error page with code-only logs; REST/storage probes as anon refused
-- [ ] **Owner:** create the Supabase **staging** project (EU Frankfurt), then run `npx supabase login` and
-      `npx supabase link --project-ref <ref>` (interactive); set Vercel **Preview** variables
-      `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (until then PR previews fail on purpose)
-- [ ] With owner approval: `supabase db push --include-seed` to staging; verify the preview against staging
-- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP), Security Advisor clean
-- [ ] **Owner:** Vercel Function Region `fra1`
+- [x] **Owner:** Supabase **staging** project created — region EU West (Ireland, `eu-west-1`), not Frankfurt as
+      planned (accepted deviation); Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` /
+      `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set (publishable key only)
+- [x] With owner approval: staging reset to the committed migrations + seed (`supabase db reset --remote`, run by the
+      owner with the password typed at a hidden prompt); Security Advisor clean
+- [ ] Policy/index tuning migration pushed to staging; Performance Advisor rerun; preview verified against staging
+- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP)
+- [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
 - [ ] Owner approval of Milestone 4
