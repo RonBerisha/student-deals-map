@@ -918,7 +918,10 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
       all pages; Security Advisor 0/0/0; Performance Advisor 0 errors, 0 warnings (info: unused indexes only)
 - [x] Hosted staging Auth matches `config.jsonc`: sign-up off, password ≥ 12 with lower/upper letters and digits,
       secure password change on, TOTP enabled (leaked-password protection needs the Pro plan)
-- [ ] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
-      the new project (publishable key only); preview verified against staging
+- [x] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
+      the new project (publishable key only). `NEXT_PUBLIC_SUPABASE_URL` must be the origin only; `lib/env.ts` now
+      rejects a path (a pasted `/rest/v1` URL had failed the preview with PGRST125)
+- [x] Preview verified against staging 2026-11-30 (commit `b833af1`): home, offers (13), search `q=printim` (1),
+      category filter, map with markers, business page, unknown business → 404; functions run in `fra1`
 - [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
 - [ ] Owner approval of Milestone 4
