@@ -21,7 +21,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local > types/database.ts"
+    "db:types": "supabase gen types typescript --local > types/database.ts",
+    "build:prod-gate": "next build && node scripts/check-production-gate.mjs"
   },
   "dependencies": {
     "leaflet": "1.9.4",

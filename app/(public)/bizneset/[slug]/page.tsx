@@ -15,6 +15,7 @@ import { MapLoader } from "@/components/map/map-loader";
 import { getBusiness, getBusinessSlugs } from "@/lib/data/catalog";
 import { getTileConfig } from "@/lib/map/tiles";
 import { categoryPath, routes } from "@/lib/routes";
+import { isDemoDataAllowed } from "@/lib/env";
 import { sq } from "@/lib/i18n/sq";
 
 /** Placeholder keeps the build valid when there is no data (Cache Components needs ≥ 1 param). */
@@ -34,6 +35,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/bizneset/[slug]">): Promise<Metadata> {
+  // Production shows only "coming soon" (ADR-017): nothing on the page depends on the URL there,
+  // so metadata must not either, or Next.js fails the build (blocking-prerender-metadata-runtime).
+  if (!isDemoDataAllowed(process.env)) return {};
   const business = await getBusiness((await params).slug);
   if (!business) return { title: sq.notFound.title };
   const description =

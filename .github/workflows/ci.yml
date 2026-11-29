@@ -40,6 +40,13 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # ADR-017: production renders only "coming soon". Build it like Vercel production and make
+      # sure the gate neither breaks the build nor leaks demo data into prerendered pages.
+      - name: Build with the production gate
+        run: npm run build:prod-gate
+        env:
+          VERCEL_ENV: production
+
       - name: Build
         run: npm run build
 
