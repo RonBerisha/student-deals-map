@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 2 — Initialization & deployment setup: restarted 2026-11-29; GitHub, CI, Vercel and local Supabase done; waiting on owner approval** — see §17
+> Status: **Milestone 2 — Initialization & deployment setup: complete, approved by the owner 2026-11-29. Next: Milestone 3 (Frontend UI/UX) on the owner's go-ahead** — see §17
 > Last updated: 2026-11-28
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -689,7 +689,8 @@ flows by E2E; UI components covered where they contain logic.
 
 1. Feature branch → PR → CI (lint, typecheck, unit, build; E2E from M5) → Vercel preview.
 2. Owner reviews preview → merge to `main` → Vercel production deploy.
-3. Database: migrations are committed SQL; applied to staging with `supabase db push`
+3. Database: migrations are committed SQL (never pasted into the Supabase SQL Editor — owner
+   decision 2026-11-29); applied to staging with `supabase db push`
    before merging, then to production as an explicit, checklisted release step
    (automate via GitHub Action with protected environment later).
 4. Migrations are forward-only and backward-compatible (expand → migrate → contract),
@@ -831,4 +832,5 @@ unchanged). The first attempt is preserved in git history (`41ed4eb`).
 - [x] Vercel project `student-deals-map` imported (Hobby, no env vars). Production https://student-deals-map.vercel.app verified 2026-11-29: 200, `lang="sq"`, title/h1, `og:locale` `sq_AL`, all security headers incl. CSP + HSTS, no `X-Powered-By`, prerendered; unknown path → 404. Deployment URLs are behind Vercel Authentication (302 to login)
 - [x] First PR (#1, this checklist update): required CI check green, Vercel preview deployed, ruleset reports it mergeable
 - [x] WSL2 + Docker Desktop 29.9.3 installed (owner); `npm run db:start` verified 2026-11-29: Postgres 17.12, Auth health 200, Studio and Mailpit respond. Known Windows issue: the `vector` log shipper restarts (needs the Docker daemon on unauthenticated `tcp://localhost:2375` — deliberately not enabled); only Studio's log views are affected
-- [ ] Owner approval of Milestone 2
+- [x] Milestone 2 audit 2026-11-29: READY WITH WARNINGS, no critical issues; Milestone 4 preparation items listed in the audit report (auth defaults in `config.jsonc`, staging project + env vars, `types/` folder, `seed.sql`, pgTAP permission tests given the open local REST root)
+- [x] **Owner approved Milestone 2** (2026-11-29). Order confirmed: Milestone 3 before Milestone 4

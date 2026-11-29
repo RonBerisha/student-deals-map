@@ -18,11 +18,12 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
 ## Current status
 
 - **Milestone 1 — Planning & architecture:** complete; decisions D-01 … D-15 approved 2026-11-28.
-- **Milestone 2 — Initialization & deployment setup:** restarted from scratch 2026-11-29 and done;
-  waiting on owner approval. Next.js 16.4, strict TS 6.0, Tailwind 4, ESLint 9, Prettier, Vitest,
-  Playwright, env validation, security headers, Supabase CLI config (local stack verified), CI,
-  Dependabot. Public repo `RonBerisha/student-deals-map` with ruleset "Protect main" (PR + green CI
-  required); production https://student-deals-map.vercel.app. Checklist: `PROJECT_PLAN.md` §17.
+- **Milestone 2 — Initialization & deployment setup:** complete; approved 2026-11-29 (restarted from
+  scratch that day). Next.js 16.4, strict TS 6.0, Tailwind 4, ESLint 9, Prettier, Vitest, Playwright,
+  env validation, security headers, Supabase CLI config (local stack verified), CI, Dependabot. Public
+  repo `RonBerisha/student-deals-map` with ruleset "Protect main" (PR + green CI required); production
+  https://student-deals-map.vercel.app. Checklist and audit notes: `PROJECT_PLAN.md` §17.
+- **Milestone 3 — Frontend UI/UX:** next; not started.
 - Do not start Milestone 3 without explicit owner approval.
 
 Update this section at the end of every milestone.
@@ -97,7 +98,8 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 
 ## Database rules
 
-- Schema changes only via new files in `supabase/migrations/` (never edit an applied migration).
+- Schema changes only via new files in `supabase/migrations/` (never edit an applied migration),
+  applied with the Supabase CLI (`supabase db push`), never pasted into the SQL Editor.
 - Every new table: RLS enabled in the same migration, explicit grants, policies, pgTAP tests.
 - Functions use `set search_path = ''` and schema-qualified names; prefer `SECURITY INVOKER`.
 - Policies call helpers as `(select public.is_admin())` / `(select auth.uid())` for performance.
@@ -115,7 +117,8 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - User text is rendered as plain text only. No `dangerouslySetInnerHTML` with user data.
 - IP addresses are stored only as HMAC hashes; geolocation is never stored.
 - Never log secrets, tokens, contact details, or full request bodies.
-- `.env*` files are git-ignored except `.env.example` (names only, no values).
+- `.env*` files are git-ignored except `.env.example` (names only, no values — the repo is public).
+  Real values go in `.env.local` and Vercel environment settings.
 
 ## UI / content rules
 
