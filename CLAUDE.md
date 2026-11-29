@@ -18,10 +18,11 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
 ## Current status
 
 - **Milestone 1 — Planning & architecture:** complete; decisions D-01 … D-15 approved 2026-11-28.
-- **Milestone 2 — Initialization & deployment setup:** restarted from scratch 2026-11-29 on branch
-  `chore/m2-restart`. Local tooling done and verified (Next.js 16.4, strict TS 6.0, Tailwind 4, ESLint 9,
-  Prettier, Vitest, Playwright, env validation, security headers, Supabase CLI config, CI, Dependabot).
-  Local Supabase (`db:start`) verified. Open: new GitHub repo + push, Vercel import. Checklist: `PROJECT_PLAN.md` §17.
+- **Milestone 2 — Initialization & deployment setup:** restarted from scratch 2026-11-29 and done;
+  waiting on owner approval. Next.js 16.4, strict TS 6.0, Tailwind 4, ESLint 9, Prettier, Vitest,
+  Playwright, env validation, security headers, Supabase CLI config (local stack verified), CI,
+  Dependabot. Public repo `RonBerisha/student-deals-map` with ruleset "Protect main" (PR + green CI
+  required); production https://student-deals-map.vercel.app. Checklist: `PROJECT_PLAN.md` §17.
 - Do not start Milestone 3 without explicit owner approval.
 
 Update this section at the end of every milestone.
@@ -141,7 +142,8 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 ## Git conventions
 
 - Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Conventional Commit messages.
-- `main` is production; merge via PR with green CI. Commit/push only when the owner asks.
+- `main` is production and protected by the "Protect main" ruleset: every change goes through a PR
+  with the green CI check; no direct pushes or force pushes. Commit/push only when the owner asks.
 
 ## Environment notes
 
