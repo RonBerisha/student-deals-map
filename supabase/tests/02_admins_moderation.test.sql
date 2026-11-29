@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
+-- Isolate from the demo seed (supabase/seed.sql); the final rollback restores it.
+truncate public.categories, public.businesses, public.deals, public.submissions, public.reports, public.audit_log cascade;
 
 select plan(28);
 
