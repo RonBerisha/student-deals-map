@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { Container, EmptyState } from "@/components/ui/layout";
 import { DealCard } from "@/components/deals/deal-card";
 import {
@@ -64,19 +65,27 @@ export default async function BusinessPage({ params }: PageProps<"/bizneset/[slu
         {sq.business.backToDeals}
       </Link>
 
-      <header className="space-y-3">
-        <Link
-          href={categoryPath(business.category.slug)}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900 hover:underline"
-        >
-          <CategoryIcon icon={business.category.icon} />
-          {business.category.name}
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{business.name}</h1>
-        {business.description ? (
-          <p className="max-w-2xl text-base text-zinc-600">{business.description}</p>
-        ) : null}
-        <DirectionsButton business={business} />
+      <header className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+        <div className="space-y-3">
+          <Link
+            href={categoryPath(business.category.slug)}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900 hover:underline"
+          >
+            <CategoryIcon icon={business.category.icon} />
+            {business.category.name}
+          </Link>
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">{business.name}</h1>
+          {business.description ? (
+            <p className="max-w-2xl text-base text-zinc-600">{business.description}</p>
+          ) : null}
+          <DirectionsButton business={business} />
+        </div>
+        {/* 16:9 cover (§9); on mobile it sits above the title. */}
+        <ImagePlaceholder
+          icon={business.category.icon}
+          ratio="16:9"
+          className="-order-1 lg:order-none"
+        />
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">

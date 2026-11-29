@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { DealCard } from "@/components/deals/deal-card";
+import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { ExpiryLabel, VerifiedBadge } from "@/components/deals/deal-meta";
 import { buildMockCatalog, findBusiness, listActiveDeals } from "@/lib/mock/catalog";
 import { sq } from "@/lib/i18n/sq";
@@ -105,5 +106,20 @@ describe("business view", () => {
   it("shows only active deals for a business", () => {
     const business = findBusiness(buildMockCatalog(today), "libraria-faqja", today);
     expect(business?.deals.map((d) => d.id)).toEqual(["deal-08"]);
+  });
+});
+
+describe("ImagePlaceholder (§9)", () => {
+  it("is decorative and keeps the requested aspect ratio", () => {
+    const { getAllByTestId } = render(
+      <>
+        <ImagePlaceholder icon="coffee" ratio="16:9" />
+        <ImagePlaceholder icon="book" ratio="4:3" />
+      </>,
+    );
+    const [cover, card] = getAllByTestId("image-placeholder");
+    expect(cover?.getAttribute("aria-hidden")).toBe("true");
+    expect(cover?.className).toContain("aspect-video");
+    expect(card?.className).toContain("aspect-[4/3]");
   });
 });
