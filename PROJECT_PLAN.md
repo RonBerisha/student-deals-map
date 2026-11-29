@@ -1,7 +1,7 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 2 — Initialization & deployment setup: complete, approved by the owner 2026-11-29. Next: Milestone 3 (Frontend UI/UX) on the owner's go-ahead** — see §17
-> Last updated: 2026-11-28
+> Status: **Milestone 3 — Frontend UI/UX: implemented on branch `feat/m3-ui`, checks green; waiting for owner review on mobile and desktop** — see §18
+> Last updated: 2026-11-29
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
 ---
@@ -24,6 +24,8 @@
 14. [External services and manual setup](#14-external-services-and-manual-setup)
 15. [Decisions requiring owner approval](#15-decisions-requiring-owner-approval)
 16. [Milestone 1 checklist](#16-milestone-1-checklist)
+17. [Milestone 2 checklist](#17-milestone-2-checklist)
+18. [Milestone 3 checklist](#18-milestone-3-checklist)
 
 ---
 
@@ -834,3 +836,41 @@ unchanged). The first attempt is preserved in git history (`41ed4eb`).
 - [x] WSL2 + Docker Desktop 29.9.3 installed (owner); `npm run db:start` verified 2026-11-29: Postgres 17.12, Auth health 200, Studio and Mailpit respond. Known Windows issue: the `vector` log shipper restarts (needs the Docker daemon on unauthenticated `tcp://localhost:2375` — deliberately not enabled); only Studio's log views are affected
 - [x] Milestone 2 audit 2026-11-29: READY WITH WARNINGS, no critical issues; Milestone 4 preparation items listed in the audit report (auth defaults in `config.jsonc`, staging project + env vars, `types/` folder, `seed.sql`, pgTAP permission tests given the open local REST root)
 - [x] **Owner approved Milestone 2** (2026-11-29). Order confirmed: Milestone 3 before Milestone 4
+
+## 18. Milestone 3 checklist
+
+Branch `feat/m3-ui`. All public pages on typed mock data; no Supabase dependency.
+
+- [x] Dependencies (stated reasons): `leaflet` 1.9.4 + `react-leaflet` 5.0.0 + `@types/leaflet` (map, §5.1);
+      `lucide-react` (tree-shaken icons); `@testing-library/user-event` + `@axe-core/playwright` (D-15)
+- [x] Design tokens in `app/globals.css` (§9): radii 6/10 px, single verified green (`text-verified`,
+      emerald-700, 5.5:1), focus ring, `prefers-reduced-motion`
+- [x] UI primitives `components/ui/`: Button/ButtonLink/ExternalButtonLink, Badge, Field/Input/Textarea/Select/Checkbox,
+      Container/Skeleton/EmptyState/PageHeader, CategoryIcon
+- [x] Layout: header with inline nav (desktop) and native `<details>` menu (mobile, works before hydration),
+      footer, skip link, demo banner; error boundary; 404 pages (root and public)
+- [x] Domain types `types/domain.ts` mirroring `docs/database.md`; demo data `lib/mock/*` (fictional businesses,
+      placeholder contacts, dates relative to today); cached facade `lib/data/catalog.ts` (`'use cache'`,
+      `cacheLife("hours")`, tags) — the Milestone 4 swap point
+- [x] Production gate (ADR-017, **owner to confirm**): production shows "coming soon", demo data only locally and on previews
+- [x] Pages: `/`, `/ofertat` (search + category via URL, empty state, skeleton), `/harta` (map + list,
+      mobile toggle, preview card), `/kategorite/[slug]`, `/bizneset/[slug]` (offers, contact, hours,
+      directions, mini-map), `/shto-oferte` (process + form preview), `/rreth-nesh`, `/privatesia`, `/kushtet` (drafts)
+- [x] Offer display (FR-7/8/9): discount badge, conditions, student-ID note, schedule, expiry / "expires soon"
+      (≤ 7 d), green "Verifikuar" only ≤ 60 d, expired and not-yet-started offers excluded
+- [x] Map (FR-1): client-only Leaflet via `next/dynamic` `ssr:false`; OSM tiles in development, configured
+      provider elsewhere, clear fallback without one; CSP `img-src` gets only the configured tile origin
+- [x] Albanian dictionary extended (`lib/i18n/sq.ts`); deterministic Albanian formatting (ADR-018)
+- [x] Tests: 74 unit/component (Vitest, jsdom), 66 E2E incl. 33 axe WCAG 2.2 A/AA scans
+      (desktop Chromium, Pixel 7, iPhone 15) — all green on dev server and production build
+- [x] Fixes found while testing: hydration mismatch from browser ICU data (ADR-018), WebKit + CSP
+      `upgrade-insecure-requests` broke all assets on the production build (ADR-019), soft-404 risk on
+      dynamic routes (ADR-020), map markers below the 24 px target size
+- [ ] **Owner:** create a MapTiler key (D-02, restricted to localhost, the Vercel preview domain and
+      production) and add `NEXT_PUBLIC_MAP_TILE_URL` / `NEXT_PUBLIC_MAP_API_KEY` to Vercel Preview —
+      until then previews show the map fallback (the list works)
+- [ ] **Owner:** review the pages on mobile and desktop (exit criterion) and the Albanian copy
+- [ ] Owner approval of Milestone 3
+
+Deferred by plan (not Milestone 3): real search/filters/nearby and marker clustering (M5); report and
+submission flows, gallery, Open Graph image, JSON-LD, sitemap/robots (M6); manual screen-reader pass (M8).

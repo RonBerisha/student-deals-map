@@ -1,18 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #18181b;
-}
-
+/*
+ * Design tokens (PROJECT_PLAN §9). Utilities generated from @theme:
+ *   rounded-control (6px) · rounded-card (10px)
+ *   text-verified / bg-verified-surface / border-verified-border — the single green accent,
+ *   reserved for verified state.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-verified: #047857; /* emerald-700, 5.5:1 on white */
+  --color-verified-surface: #ecfdf5; /* emerald-50 */
+  --color-verified-border: #a7f3d0; /* emerald-200 */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #18181b; /* zinc-900: near-black, never pure black */
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+/* Visible focus for keyboard users on every interactive element (WCAG 2.2 AA). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Leaflet: keep markers and controls in the app's visual language. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #f4f4f5; /* zinc-100 while tiles load */
+}
+
+.leaflet-div-icon.deal-marker {
+  background: transparent;
+  border: 0;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
 }

@@ -19,13 +19,15 @@ describe("buildContentSecurityPolicy", () => {
   it("never allows unsafe-eval in production", () => {
     const csp = buildContentSecurityPolicy({ isDev: false });
     expect(csp).not.toContain("unsafe-eval");
-    expect(csp).toContain("upgrade-insecure-requests");
   });
 
   it("allows unsafe-eval only in development", () => {
     const csp = buildContentSecurityPolicy({ isDev: true });
     expect(csp).toContain("'unsafe-eval'");
-    expect(csp).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("does not rewrite requests to https (breaks WebKit on localhost; HSTS covers production)", () => {
+    expect(buildContentSecurityPolicy({ isDev: false })).not.toContain("upgrade-insecure-requests");
   });
 });
 

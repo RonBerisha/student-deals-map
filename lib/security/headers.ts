@@ -3,23 +3,36 @@
  *
  * CSP note: Next.js inlines small bootstrap scripts, so `script-src` needs
  * 'unsafe-inline' until a nonce-based CSP is introduced (that requires dynamic
- * rendering and is evaluated in Milestone 8). Map tiles, Supabase and Turnstile
- * origins are added to the policy in the milestones that introduce them.
+ * rendering and is evaluated in Milestone 8). Supabase and Turnstile origins are
+ * added to the policy in the milestones that introduce them.
+ *
+ * No `upgrade-insecure-requests`: every source is 'self' or an explicit https origin and HSTS
+ * already forces HTTPS, so it added nothing in production — while WebKit applies it even on
+ * http://localhost, which broke all assets when E2E-testing the production build (M3 finding).
  */
 
 export type SecurityHeaderOptions = {
-  /** Development mode: allows 'unsafe-eval' (React dev tooling) and skips upgrade-insecure-requests. */
+  /** Development mode: allows 'unsafe-eval' (React dev tooling). */
   readonly isDev: boolean;
+  /** Extra image origins, e.g. the configured map tile server (`https://host`, no paths). */
+  readonly imageOrigins?: readonly string[];
 };
 
 export type Header = { readonly key: string; readonly value: string };
 
-export function buildContentSecurityPolicy({ isDev }: SecurityHeaderOptions): string {
+const ORIGIN = /^https:\/\/[a-z0-9.-]+(:\d+)?$/i;
+
+export function buildContentSecurityPolicy({
+  isDev,
+  imageOrigins = [],
+}: SecurityHeaderOptions): string {
+  // Only well-formed https origins are accepted, so env input can never inject directives.
+  const extraImages = imageOrigins.filter((origin) => ORIGIN.test(origin));
   const directives: string[] = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    ["img-src 'self' blob: data:", ...extraImages].join(" "),
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
@@ -27,9 +40,6 @@ export function buildContentSecurityPolicy({ isDev }: SecurityHeaderOptions): st
     "form-action 'self'",
     "frame-ancestors 'none'",
   ];
-  if (!isDev) {
-    directives.push("upgrade-insecure-requests");
-  }
   return directives.join("; ");
 }
 

@@ -23,8 +23,10 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
   env validation, security headers, Supabase CLI config (local stack verified), CI, Dependabot. Public
   repo `RonBerisha/student-deals-map` with ruleset "Protect main" (PR + green CI required); production
   https://student-deals-map.vercel.app. Checklist and audit notes: `PROJECT_PLAN.md` §17.
-- **Milestone 3 — Frontend UI/UX:** next; not started.
-- Do not start Milestone 3 without explicit owner approval.
+- **Milestone 3 — Frontend UI/UX:** implemented on branch `feat/m3-ui` (all public pages on typed mock
+  data, map, design tokens, UI primitives, 74 unit/component + 66 E2E/axe tests green); waiting for
+  owner review. Checklist: `PROJECT_PLAN.md` §18.
+- Do not start Milestone 4 without explicit owner approval.
 
 Update this section at the end of every milestone.
 
@@ -93,7 +95,10 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - Server-side auth checks use `getClaims()`/`getUser()`, never `getSession()` alone.
 - Leaflet components are client-only (`'use client'` + `next/dynamic` with `ssr: false`).
 - Public data fetching uses the cookie-less anon client so pages stay cacheable; admin
-  mutations revalidate affected tags/paths.
+  mutations revalidate affected tags/paths. Pages read data only through `lib/data/*` (M3: demo
+  data; M4: `lib/db`). Demo data never reaches production (`isDemoDataAllowed`, ADR-017).
+- Cache Components: read `searchParams`/runtime data inside `<Suspense>`; compute "today" only inside
+  `'use cache'` functions; dynamic routes need `generateStaticParams` (≥ 1 param).
 - URL search params hold discovery state (`q`, `kategoria`, `afer`); no global state library.
 
 ## Database rules
@@ -124,7 +129,8 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 
 - **All public-facing text is in Albanian** and lives in `lib/i18n/sq.ts` — no inline copy in
   components. Admin UI is Albanian too (D-08); admin URL paths are English. Code, comments, commits, docs: English.
-- `<html lang="sq">`; dates via `Intl.DateTimeFormat('sq', …)` in `Europe/Belgrade`; currency EUR.
+- `<html lang="sq">`; dates, numbers and EUR via `lib/i18n/format.ts` (Europe/Belgrade). Never call
+  `Intl` with `"sq"` directly: browser ICU data differs and breaks hydration (ADR-018).
 - Proper Albanian characters (ë, ç) in UI text; ASCII transliteration only in slugs/URLs.
 - Design: white/light-grey surfaces, near-black text, a single green accent reserved for
   verified state, small consistent radii, hairline borders, subtle 150–220 ms motion,
