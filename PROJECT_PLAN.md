@@ -475,7 +475,7 @@ except the append-only `audit_log` (`created_at` only).
 - Every admin Server Component layout and Server Action calls `requireAdmin()`, which verifies
   the JWT server-side (`getClaims()`/`getUser()`, never trusting `getSession()` alone), checks
   `aal2`, and checks the `admins` row.
-- RLS is the final authority: helper `public.is_admin()` (`SECURITY DEFINER`, `search_path = ''`,
+- RLS is the final authority: helper `private.is_admin()` (`SECURITY DEFINER`, `search_path = ''`,
   checks `auth.uid()` in active `admins` **and** `auth.jwt()->>'aal' = 'aal2'`).
 
 ### 7.3 Row Level Security matrix (summary)

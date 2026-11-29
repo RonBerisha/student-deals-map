@@ -473,7 +473,6 @@ export type Database = {
         };
         Returns: boolean;
       };
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       normalize_search: { Args: { value: string }; Returns: string };
       search_deals: {
         Args: { category?: string; max_results?: number; q?: string; skip?: number };

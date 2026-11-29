@@ -222,7 +222,7 @@ Index: (`entity_table`, `entity_id`, `created_at desc`); (`created_at desc`).
 | `set_updated_at()`                                               | trigger                  | triggers                  | Maintain `updated_at`                                                                                                    |
 | `normalize_search(text)`                                         | IMMUTABLE                | generated columns, search | `lower(unaccent(...))` via immutable wrapper                                                                             |
 | `today_local()`                                                  | STABLE                   | policies, queries         | Current date in Europe/Belgrade                                                                                          |
-| `is_admin()`                                                     | SECURITY DEFINER, STABLE | RLS policies              | `auth.uid()` in active `admins` AND `auth.jwt()->>'aal' = 'aal2'`                                                        |
+| `private.is_admin()` (schema not exposed by the Data API)        | SECURITY DEFINER, STABLE | RLS policies              | `auth.uid()` in active `admins` AND `auth.jwt()->>'aal' = 'aal2'`                                                        |
 | `search_deals(q, category, max_results, skip)`                   | INVOKER                  | public                    | Every term (unaccent, substring) in title/business/category/neighbourhood; public-only; ≤ 100 rows (M4)                  |
 | `nearby_deals(lat, lng, radius_m, category_slug, limit)`         | INVOKER                  | public                    | Bounding-box prefilter + haversine distance, sorted                                                                      |
 | `approve_submission(submission_id, business jsonb, deals jsonb)` | INVOKER (RLS: admin)     | admin action              | Transaction: create/update business + deals (published, verified now), set submission approved + `resulting_business_id` |
@@ -236,7 +236,9 @@ Implemented helpers (M4): `deal_is_public(status, business_id, starts_at, expire
 deals policy) and the trigger `audit_change()` (SECURITY DEFINER, writes `audit_log`; excludes contact
 columns, IP hashes, `payload`, generated search columns and `updated_at`; classifies approve / reject /
 verify). `EXECUTE` on every function is revoked from `public`/`anon`/`authenticated` and granted back
-only for `normalize_search`, `today_local`, `is_admin`, `deal_is_public` and `search_deals`.
+only for `normalize_search`, `today_local`, `deal_is_public`, `search_deals` and `private.is_admin`
+(the `private` schema is not exposed through the Data API, so `is_admin` cannot be called over HTTP —
+Security Advisor finding on staging, 2026-11-29).
 
 ---
 
@@ -249,20 +251,20 @@ TRUNCATE, which RLS does not cover. The access-control migration revokes all tab
 function privileges (and the default privileges for future objects of role `postgres`) and grants back
 explicitly: every new table must grant what it needs.
 
-| Table       | Policy                     | Role                | Command | Rule                         |
-| ----------- | -------------------------- | ------------------- | ------- | ---------------------------- |
-| categories  | `categories_public_read`   | anon, authenticated | SELECT  | `is_active`                  |
-| categories  | `categories_admin_all`     | authenticated       | ALL     | `(select public.is_admin())` |
-| businesses  | `businesses_public_read`   | anon, authenticated | SELECT  | `status = 'published'`       |
-| businesses  | `businesses_admin_all`     | authenticated       | ALL     | `(select public.is_admin())` |
-| deals       | `deals_public_read`        | anon, authenticated | SELECT  | `public.deal_is_public(...)` |
-| deals       | `deals_admin_all`          | authenticated       | ALL     | `(select public.is_admin())` |
-| submissions | `submissions_admin_read`   | authenticated       | SELECT  | `(select public.is_admin())` |
-| submissions | `submissions_admin_update` | authenticated       | UPDATE  | `(select public.is_admin())` |
-| reports     | `reports_admin_read`       | authenticated       | SELECT  | `(select public.is_admin())` |
-| reports     | `reports_admin_update`     | authenticated       | UPDATE  | `(select public.is_admin())` |
-| admins      | `admins_admin_read`        | authenticated       | SELECT  | `(select public.is_admin())` |
-| audit_log   | `audit_admin_read`         | authenticated       | SELECT  | `(select public.is_admin())` |
+| Table       | Policy                     | Role                | Command | Rule                          |
+| ----------- | -------------------------- | ------------------- | ------- | ----------------------------- |
+| categories  | `categories_public_read`   | anon, authenticated | SELECT  | `is_active`                   |
+| categories  | `categories_admin_all`     | authenticated       | ALL     | `(select private.is_admin())` |
+| businesses  | `businesses_public_read`   | anon, authenticated | SELECT  | `status = 'published'`        |
+| businesses  | `businesses_admin_all`     | authenticated       | ALL     | `(select private.is_admin())` |
+| deals       | `deals_public_read`        | anon, authenticated | SELECT  | `public.deal_is_public(...)`  |
+| deals       | `deals_admin_all`          | authenticated       | ALL     | `(select private.is_admin())` |
+| submissions | `submissions_admin_read`   | authenticated       | SELECT  | `(select private.is_admin())` |
+| submissions | `submissions_admin_update` | authenticated       | UPDATE  | `(select private.is_admin())` |
+| reports     | `reports_admin_read`       | authenticated       | SELECT  | `(select private.is_admin())` |
+| reports     | `reports_admin_update`     | authenticated       | UPDATE  | `(select private.is_admin())` |
+| admins      | `admins_admin_read`        | authenticated       | SELECT  | `(select private.is_admin())` |
+| audit_log   | `audit_admin_read`         | authenticated       | SELECT  | `(select private.is_admin())` |
 
 Public inserts into `submissions` / `reports` are performed by the server with the secret key
 (bypasses RLS by design) **only** after Zod validation, Turnstile verification and rate limiting.
@@ -281,12 +283,12 @@ RLS still limits non-admins to published rows, and only invited admins can sign 
 
 ### Storage policies (`storage.objects`)
 
-| Bucket                         | Policy               | Rule                                                                      |
-| ------------------------------ | -------------------- | ------------------------------------------------------------------------- |
-| `business-images` (public)     | read                 | public bucket                                                             |
-| `business-images`              | insert/update/delete | `authenticated` AND `(select public.is_admin())`                          |
-| `submission-uploads` (private) | select               | `authenticated` AND `(select public.is_admin())` (admins get signed URLs) |
-| `submission-uploads`           | insert               | none (server secret key only)                                             |
+| Bucket                         | Policy               | Rule                                                                       |
+| ------------------------------ | -------------------- | -------------------------------------------------------------------------- |
+| `business-images` (public)     | read                 | public bucket                                                              |
+| `business-images`              | insert/update/delete | `authenticated` AND `(select private.is_admin())`                          |
+| `submission-uploads` (private) | select               | `authenticated` AND `(select private.is_admin())` (admins get signed URLs) |
+| `submission-uploads`           | insert               | none (server secret key only)                                              |
 
 Bucket settings: `file_size_limit = 2MB`, `allowed_mime_types = {image/jpeg,image/png,image/webp}`.
 Object paths: `submissions/{submission_id}/{uuid}.webp`, `businesses/{business_id}/{uuid}.webp`
