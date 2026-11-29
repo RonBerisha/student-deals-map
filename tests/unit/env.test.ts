@@ -28,6 +28,23 @@ describe("parsePublicEnv", () => {
     );
   });
 
+  it("accepts the Supabase project URL with or without a trailing slash", () => {
+    for (const value of ["https://abc.supabase.co", "https://abc.supabase.co/"]) {
+      expect(parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: value }).NEXT_PUBLIC_SUPABASE_URL).toBe(
+        "https://abc.supabase.co",
+      );
+    }
+  });
+
+  it("rejects a Supabase URL with a path, without echoing the value", () => {
+    for (const value of ["https://abc.supabase.co/rest/v1/", "https://abc.supabase.co/?x=1"]) {
+      const parse = () => parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: value });
+      expect(parse).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
+      expect(parse).toThrow(/project URL only/);
+      expect(parse).not.toThrow(/abc\.supabase/);
+    }
+  });
+
   it("requires https for the map tile URL", () => {
     expect(() =>
       parsePublicEnv({ NEXT_PUBLIC_MAP_TILE_URL: "http://tiles.example.com/{z}/{x}/{y}.png" }),
