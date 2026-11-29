@@ -16,7 +16,7 @@ jobs:
   checks:
     name: Lint, typecheck, test, build, e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # A placeholder tile server so the map and its markers render in E2E without a real
       # provider or key (only the tile images fail to load). Never a real key in CI.
@@ -43,6 +43,28 @@ jobs:
 
       - name: Unit tests
         run: npm run test
+
+      # Local Supabase in Docker: applies every migration and the demo seed. Services the
+      # checks do not need are skipped to save time.
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,supavisor
+
+      - name: Database tests (pgTAP)
+        run: npm run db:test
+
+      - name: Generated types and seed are up to date
+        run: |
+          npm run db:types
+          npm run db:seed:generate
+          git diff --exit-code -- types/database.ts supabase/seed.sql
+
+      # The app reads the local stack with its fixed development publishable key (not a secret).
+      - name: Point the app at local Supabase
+        run: |
+          npx supabase status -o env | awk -F= '
+            /^API_URL=/ { gsub(/"/, "", $2); print "NEXT_PUBLIC_SUPABASE_URL=" $2 }
+            /^PUBLISHABLE_KEY=/ { v = substr($0, index($0, "=") + 1); gsub(/"/, "", v); print "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=" v }
+          ' >> "$GITHUB_ENV"
 
       # ADR-017: production renders only "coming soon". Build it like Vercel production and make
       # sure the gate neither breaks the build nor leaks demo data into prerendered pages.
