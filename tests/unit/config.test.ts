@@ -28,6 +28,15 @@ describe("resolveTileConfig (D-02)", () => {
     ).toBeNull();
   });
 
+  it("rejects TileJSON and style URLs that Leaflet cannot use as tiles", () => {
+    for (const tileUrl of [
+      "https://api.maptiler.com/maps/dataviz-v4/256/tiles.json?key={key}",
+      "https://api.maptiler.com/maps/dataviz-v4/style.json?key={key}",
+    ]) {
+      expect(resolveTileConfig({ tileUrl, apiKey: "abc", isDevelopment: false })).toBeNull();
+    }
+  });
+
   it("falls back to OpenStreetMap only in development", () => {
     expect(
       resolveTileConfig({ tileUrl: undefined, apiKey: undefined, isDevelopment: true })?.origin,

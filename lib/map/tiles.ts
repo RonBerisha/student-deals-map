@@ -25,11 +25,20 @@ type TileEnv = {
   readonly isDevelopment: boolean;
 };
 
-/** `tileUrl` may contain `{key}`, replaced with the (domain-restricted, public) API key. */
+/** An XYZ template, not e.g. a TileJSON (`tiles.json`) or style URL, which Leaflet cannot use. */
+function isXyzTemplate(url: string): boolean {
+  return url.includes("{z}") && url.includes("{x}") && url.includes("{y}");
+}
+
+/**
+ * `tileUrl` is an https XYZ template (`…/{z}/{x}/{y}.png`) and may contain `{key}`, replaced with
+ * the (domain-restricted, public) API key. Anything else yields `null`, so the map shows its clear
+ * fallback instead of a silently grey map.
+ */
 export function resolveTileConfig({ tileUrl, apiKey, isDevelopment }: TileEnv): TileConfig | null {
   if (tileUrl && tileUrl.startsWith("https://")) {
     const url = apiKey ? tileUrl.replace("{key}", encodeURIComponent(apiKey)) : tileUrl;
-    if (url.includes("{key}")) return null;
+    if (url.includes("{key}") || !isXyzTemplate(url)) return null;
     return {
       url,
       attribution: MAPTILER_ATTRIBUTION,
