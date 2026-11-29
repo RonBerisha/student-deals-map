@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 3 — Frontend UI/UX: merged to `main` plus gap-closure branch `fix/m3-gaps` (production-gate fix, responsive sweep, accessibility polish, image placeholders, app icon); waiting for owner approval** — see §18
+> Status: **Milestone 4 — Database & backend integration: stages 1–9 done on `feat/m4-database` (draft PR #5); stage 10 (staging project, Security Advisor) needs the owner. Milestone 3 gap PR #4 awaits merge** — see §19
 > Last updated: 2026-11-29
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -440,7 +440,8 @@ except the append-only `audit_log` (`created_at` only).
 5. `submissions`, `reports`.
 6. `audit_log` + triggers (if D-07 approved).
 7. RLS enablement + policies + column grants for every table.
-8. SQL functions: `search_deals`, `nearby_deals`, `approve_submission`, `admin_dashboard_stats`.
+8. SQL functions: `search_deals` (M4). Owner decision 2026-11-29: `nearby_deals` moves to M5,
+   `approve_submission` and `admin_dashboard_stats` to M7 — each is built with the UI that uses it.
 9. Storage buckets + storage policies.
 10. `seed.sql` — categories (production-safe) and realistic demo data (local/staging only).
 
@@ -888,3 +889,30 @@ Gap closure after the Phase 1 review (branch `fix/m3-gaps`, owner-approved plan,
 
 Deferred by plan (not Milestone 3): real search/filters/nearby and marker clustering (M5); report and
 submission flows, gallery, Open Graph image, JSON-LD, sitemap/robots (M6); manual screen-reader pass (M8).
+
+## 19. Milestone 4 checklist
+
+Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved recommended scope.
+
+- [x] Stage 1 — local auth hardening (`supabase/config.jsonc`): sign-up off, password ≥ 12 with lower/upper
+      letters and digits, secure password change, TOTP MFA on, local log collection off (verified on the running stack)
+- [x] Stage 2 — extensions (`unaccent`, `pg_trgm`), enums, `set_updated_at`, `normalize_search` (immutable wrapper),
+      `today_local`; `categories`, `businesses`, `deals` with constraints, generated search columns, trigram indexes
+- [x] Stage 3 — `admins` + `is_admin()` (active + aal2), `submissions`, `reports`, append-only `audit_log` (no PII)
+- [x] Stage 4 — access control: Supabase default privileges revoked (incl. TRUNCATE), explicit grants, column grants,
+      RLS policies; pgTAP matrix for anon / non-admin / admin aal1 / inactive admin / admin aal2
+- [x] Stage 5 — `search_deals()` (INVOKER, public-only, wildcard-safe, capped)
+- [x] Stage 6 — storage buckets `business-images` (public) and `submission-uploads` (private) with policies
+- [x] Stage 7 — demo seed generated from `lib/mock/data.ts` (`npm run db:seed:generate`); `types/database.ts`
+- [x] Stage 8 — pages read from Supabase (`lib/supabase/public.ts`, `lib/db/*`, Zod-parsed rows); production gate kept
+- [x] Stage 9 — CI runs local Supabase: pgTAP, type/seed drift checks, build + E2E against the database
+- [x] Verified locally 2026-11-29: pgTAP 148/148; `npm run check` (83 unit tests, build prerendered from the database);
+      Playwright 108/108 on dev server and production build; production-gate build clean; database outage shows the
+      Albanian error page with code-only logs; REST/storage probes as anon refused
+- [ ] **Owner:** create the Supabase **staging** project (EU Frankfurt), then run `npx supabase login` and
+      `npx supabase link --project-ref <ref>` (interactive); set Vercel **Preview** variables
+      `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (until then PR previews fail on purpose)
+- [ ] With owner approval: `supabase db push --include-seed` to staging; verify the preview against staging
+- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP), Security Advisor clean
+- [ ] **Owner:** Vercel Function Region `fra1`
+- [ ] Owner approval of Milestone 4

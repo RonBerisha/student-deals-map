@@ -26,7 +26,10 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
 - **Milestone 3 — Frontend UI/UX:** merged (PR #3) plus gap-closure branch `fix/m3-gaps`
   (production-gate build fix, responsive sweep, map keyboard/reduced-motion/44 px zoom, image
   placeholders, app icon). Waiting for owner review and approval. Checklist: `PROJECT_PLAN.md` §18.
-- Do not start Milestone 4 without explicit owner approval.
+- **Milestone 4 — Database & backend integration:** stages 1–9 done on `feat/m4-database` (draft
+  PR #5): migrations, RLS + grants, `search_deals`, storage, seed, `lib/db`, CI with Supabase. Open:
+  staging project (owner), Security Advisor, approval. Checklist: `PROJECT_PLAN.md` §19.
+- Do not start Milestone 5 without explicit owner approval.
 
 Update this section at the end of every milestone.
 
@@ -76,6 +79,7 @@ Exact versions: see `package.json` (pinned in Milestone 2).
 | `npm run db:start` / `db:stop` / `db:reset` | Local Supabase (Docker) / reset + seed                                      |
 | `npm run db:test`                           | pgTAP tests (`supabase test db`)                                            |
 | `npm run db:types`                          | Regenerate `types/database.ts`                                              |
+| `npm run db:seed:generate`                  | Regenerate `supabase/seed.sql` from `lib/mock/data.ts` (CI checks drift)    |
 
 **Definition of done for any change:** lint, typecheck, unit tests and build pass; relevant
 E2E/DB tests pass; docs updated; result reported with the commands actually run.
@@ -111,6 +115,11 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - Policies call helpers as `(select public.is_admin())` / `(select auth.uid())` for performance.
 - "Expired" is derived from `expires_at` vs `public.today_local()` (Europe/Belgrade); do not store it.
 - Regenerate `types/database.ts` after every migration.
+- New tables get no API access by default (default privileges revoked): grant explicitly, list
+  columns in queries (`select *` fails for `anon` on tables with hidden columns).
+- pgTAP files truncate content tables inside their rolled-back transaction (isolation from the seed).
+- Local dev needs Docker + `npm run db:start`; `.env.local` holds the local stack's URL and
+  publishable key (fixed development values). Builds read the database (prerendering).
 - Never apply migrations to production without owner approval.
 
 ## Security rules

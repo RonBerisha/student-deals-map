@@ -1,7 +1,9 @@
 # Database Design — Student Deals Map
 
-> Status: **Design (Milestone 1)** — implemented as SQL migrations in Milestone 4.
-> Source of truth after M4: `supabase/migrations/*.sql`. This document must be kept in sync.
+> Status: **Implemented (Milestone 4)** in `supabase/migrations/*.sql`, which are the source of truth;
+> this document must be kept in sync. Tests: `supabase/tests/*.test.sql` (pgTAP, `npm run db:test`).
+> Deferred by owner decision (2026-11-29): `nearby_deals` → Milestone 5; `approve_submission` and
+> `admin_dashboard_stats` → Milestone 7; `purge_expired_personal_data` → Milestone 8.
 
 Conventions:
 
@@ -221,7 +223,7 @@ Index: (`entity_table`, `entity_id`, `created_at desc`); (`created_at desc`).
 | `normalize_search(text)`                                         | IMMUTABLE                | generated columns, search | `lower(unaccent(...))` via immutable wrapper                                                                             |
 | `today_local()`                                                  | STABLE                   | policies, queries         | Current date in Europe/Belgrade                                                                                          |
 | `is_admin()`                                                     | SECURITY DEFINER, STABLE | RLS policies              | `auth.uid()` in active `admins` AND `auth.jwt()->>'aal' = 'aal2'`                                                        |
-| `search_deals(q, category_slug, limit, offset)`                  | INVOKER                  | public                    | Trigram + unaccent search over public deals/businesses                                                                   |
+| `search_deals(q, category, max_results, skip)`                   | INVOKER                  | public                    | Every term (unaccent, substring) in title/business/category/neighbourhood; public-only; ≤ 100 rows (M4)                  |
 | `nearby_deals(lat, lng, radius_m, category_slug, limit)`         | INVOKER                  | public                    | Bounding-box prefilter + haversine distance, sorted                                                                      |
 | `approve_submission(submission_id, business jsonb, deals jsonb)` | INVOKER (RLS: admin)     | admin action              | Transaction: create/update business + deals (published, verified now), set submission approved + `resulting_business_id` |
 | `admin_dashboard_stats()`                                        | INVOKER (RLS: admin)     | admin dashboard           | Aggregated counts                                                                                                        |
@@ -230,11 +232,22 @@ Index: (`entity_table`, `entity_id`, `created_at desc`); (`created_at desc`).
 Public functions run as the caller (`SECURITY INVOKER`), so RLS still applies.
 `EXECUTE` on admin functions is revoked from `anon`.
 
+Implemented helpers (M4): `deal_is_public(status, business_id, starts_at, expires_at)` (INVOKER, backs the
+deals policy) and the trigger `audit_change()` (SECURITY DEFINER, writes `audit_log`; excludes contact
+columns, IP hashes, `payload`, generated search columns and `updated_at`; classifies approve / reject /
+verify). `EXECUTE` on every function is revoked from `public`/`anon`/`authenticated` and granted back
+only for `normalize_search`, `today_local`, `is_admin`, `deal_is_public` and `search_deals`.
+
 ---
 
 ## 5. RLS policies
 
 Default: RLS enabled, **no policy = no access**. Write grants for `anon` are revoked on every table.
+
+Supabase's default privileges grant `anon`/`authenticated` ALL on new tables in `public` — including
+TRUNCATE, which RLS does not cover. The access-control migration revokes all table, sequence and
+function privileges (and the default privileges for future objects of role `postgres`) and grants back
+explicitly: every new table must grant what it needs.
 
 | Table       | Policy                     | Role                | Command | Rule                         |
 | ----------- | -------------------------- | ------------------- | ------- | ---------------------------- |
@@ -261,6 +274,10 @@ Even where a row is public, internal columns are not exposed:
 
 - `businesses`: grant SELECT on all columns **except** `created_by`.
 - `deals`: grant SELECT on all columns **except** `last_verified_by`.
+
+Consequence: `select *` is refused for `anon`; the app always lists columns (`lib/db`).
+`authenticated` gets all columns (admins need them; column privileges cannot depend on the row);
+RLS still limits non-admins to published rows, and only invited admins can sign in.
 
 ### Storage policies (`storage.objects`)
 
