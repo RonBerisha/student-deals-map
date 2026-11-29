@@ -909,12 +909,16 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
 - [x] Verified locally 2026-11-29: pgTAP 148/148; `npm run check` (83 unit tests, build prerendered from the database);
       Playwright 108/108 on dev server and production build; production-gate build clean; database outage shows the
       Albanian error page with code-only logs; REST/storage probes as anon refused
-- [x] **Owner:** Supabase **staging** project created — region EU West (Ireland, `eu-west-1`), not Frankfurt as
-      planned (accepted deviation); Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` /
-      `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set (publishable key only)
-- [x] With owner approval: staging reset to the committed migrations + seed (`supabase db reset --remote`, run by the
-      owner with the password typed at a hidden prompt); Security Advisor clean
-- [ ] Policy/index tuning migration pushed to staging; Performance Advisor rerun; preview verified against staging
-- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP)
+- [x] **Owner:** Supabase **staging** project `student-deals-staging` in Frankfurt (`eu-central-1`). It replaces a
+      first staging project (Ireland, SQL pasted into the SQL Editor) that the owner deleted on 2026-11-30.
+- [x] Staging loaded only through the CLI: `supabase db push --include-seed` (all 9 migrations + seed, history in sync),
+      run by the owner with the password typed at a hidden prompt
+- [x] Staging verified 2026-11-30: as anon, 12 businesses / 9 categories / 13 public deals via `search_deals`; writes,
+      `submissions`, `audit_log`, `select *` and `rpc/is_admin` refused; production build against staging prerenders
+      all pages; Security Advisor 0/0/0; Performance Advisor 0 errors, 0 warnings (info: unused indexes only)
+- [x] Hosted staging Auth matches `config.jsonc`: sign-up off, password ≥ 12 with lower/upper letters and digits,
+      secure password change on, TOTP enabled (leaked-password protection needs the Pro plan)
+- [ ] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
+      the new project (publishable key only); preview verified against staging
 - [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
 - [ ] Owner approval of Milestone 4

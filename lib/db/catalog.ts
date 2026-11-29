@@ -24,19 +24,20 @@ const BUSINESS_COLUMNS =
   "phone, email, website_url, instagram_handle, opening_hours";
 
 export class CatalogQueryError extends Error {
-  constructor(operation: string, code: string | undefined) {
-    // Codes only: no query values or row data in messages or logs.
-    super(`Catalog query "${operation}" failed${code ? ` (${code})` : ""}`);
+  constructor(operation: string, code: string | undefined, status: number) {
+    // Codes only: no query values or row data in messages or logs. The HTTP status tells
+    // configuration problems (401 bad key, 0 unreachable URL) apart from database errors.
+    super(`Catalog query "${operation}" failed (${code ? `${code}, ` : ""}HTTP ${status})`);
     this.name = "CatalogQueryError";
   }
 }
 
 export async function listCategories(): Promise<Category[]> {
-  const { data, error } = await getPublicClient()
+  const { data, error, status } = await getPublicClient()
     .from("categories")
     .select(CATEGORY_COLUMNS)
     .order("sort_order");
-  if (error) throw new CatalogQueryError("listCategories", error.code);
+  if (error) throw new CatalogQueryError("listCategories", error.code, status);
   return categoryRowSchema.array().parse(data).map(categoryFromRow);
 }
 
@@ -48,12 +49,12 @@ export type SearchOptions = {
 
 /** Public deals via `search_deals()` (RLS + explicit public filter in SQL). */
 export async function searchDeals(options: SearchOptions, today: string): Promise<DealView[]> {
-  const { data, error } = await getPublicClient().rpc("search_deals", {
+  const { data, error, status } = await getPublicClient().rpc("search_deals", {
     q: options.query ?? "",
     category: options.categorySlug ?? undefined,
     max_results: options.limit ?? 100,
   });
-  if (error) throw new CatalogQueryError("searchDeals", error.code);
+  if (error) throw new CatalogQueryError("searchDeals", error.code, status);
   return searchDealRowSchema
     .array()
     .parse(data)
@@ -64,18 +65,21 @@ export async function findBusinessBySlug(
   slug: string,
   today: string,
 ): Promise<BusinessView | null> {
-  const { data, error } = await getPublicClient()
+  const { data, error, status } = await getPublicClient()
     .from("businesses")
     .select(`${BUSINESS_COLUMNS}, category:categories(${CATEGORY_COLUMNS}), deals(${DEAL_COLUMNS})`)
     .eq("slug", slug)
     .maybeSingle();
-  if (error) throw new CatalogQueryError("findBusinessBySlug", error.code);
+  if (error) throw new CatalogQueryError("findBusinessBySlug", error.code, status);
   if (!data) return null;
   return businessViewFromRow(businessWithRelationsSchema.parse(data), today);
 }
 
 export async function listBusinessSlugs(): Promise<string[]> {
-  const { data, error } = await getPublicClient().from("businesses").select("slug").order("slug");
-  if (error) throw new CatalogQueryError("listBusinessSlugs", error.code);
+  const { data, error, status } = await getPublicClient()
+    .from("businesses")
+    .select("slug")
+    .order("slug");
+  if (error) throw new CatalogQueryError("listBusinessSlugs", error.code, status);
   return data.map((row) => row.slug);
 }
