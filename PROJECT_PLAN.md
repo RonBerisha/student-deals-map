@@ -475,7 +475,7 @@ except the append-only `audit_log` (`created_at` only).
 - Every admin Server Component layout and Server Action calls `requireAdmin()`, which verifies
   the JWT server-side (`getClaims()`/`getUser()`, never trusting `getSession()` alone), checks
   `aal2`, and checks the `admins` row.
-- RLS is the final authority: helper `public.is_admin()` (`SECURITY DEFINER`, `search_path = ''`,
+- RLS is the final authority: helper `private.is_admin()` (`SECURITY DEFINER`, `search_path = ''`,
   checks `auth.uid()` in active `admins` **and** `auth.jwt()->>'aal' = 'aal2'`).
 
 ### 7.3 Row Level Security matrix (summary)
@@ -884,7 +884,7 @@ Gap closure after the Phase 1 review (branch `fix/m3-gaps`, owner-approved plan,
 - [x] Stage 5 — app icon (`app/icon.svg`, `app/apple-icon.tsx`) replaces the Next.js favicon
 - [x] Stage 6 — ADR-017 accepted, ADR-021 (public repo), ADR-022; doc drift fixed (§8, §11, §12.2, D-14)
 - [ ] **Owner:** review on phone and desktop, incl. Albanian copy (exit criterion)
-- [ ] **Owner:** set Vercel Function Region to `fra1` (Frankfurt) before Milestone 4
+- [x] Vercel Function Region `fra1` — done in Milestone 4 via `vercel.json`
 - [ ] Owner approval of Milestone 3
 
 Deferred by plan (not Milestone 3): real search/filters/nearby and marker clustering (M5); report and
@@ -909,10 +909,16 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
 - [x] Verified locally 2026-11-29: pgTAP 148/148; `npm run check` (83 unit tests, build prerendered from the database);
       Playwright 108/108 on dev server and production build; production-gate build clean; database outage shows the
       Albanian error page with code-only logs; REST/storage probes as anon refused
-- [ ] **Owner:** create the Supabase **staging** project (EU Frankfurt), then run `npx supabase login` and
-      `npx supabase link --project-ref <ref>` (interactive); set Vercel **Preview** variables
-      `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (until then PR previews fail on purpose)
-- [ ] With owner approval: `supabase db push --include-seed` to staging; verify the preview against staging
-- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP), Security Advisor clean
-- [ ] **Owner:** Vercel Function Region `fra1`
+- [x] **Owner:** Supabase **staging** project `student-deals-staging` in Frankfurt (`eu-central-1`). It replaces a
+      first staging project (Ireland, SQL pasted into the SQL Editor) that the owner deleted on 2026-11-30.
+- [x] Staging loaded only through the CLI: `supabase db push --include-seed` (all 9 migrations + seed, history in sync),
+      run by the owner with the password typed at a hidden prompt
+- [x] Staging verified 2026-11-30: as anon, 12 businesses / 9 categories / 13 public deals via `search_deals`; writes,
+      `submissions`, `audit_log`, `select *` and `rpc/is_admin` refused; production build against staging prerenders
+      all pages; Security Advisor 0/0/0; Performance Advisor 0 errors, 0 warnings (info: unused indexes only)
+- [x] Hosted staging Auth matches `config.jsonc`: sign-up off, password ≥ 12 with lower/upper letters and digits,
+      secure password change on, TOTP enabled (leaked-password protection needs the Pro plan)
+- [ ] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
+      the new project (publishable key only); preview verified against staging
+- [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
 - [ ] Owner approval of Milestone 4

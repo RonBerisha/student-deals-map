@@ -27,8 +27,10 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
   (production-gate build fix, responsive sweep, map keyboard/reduced-motion/44 px zoom, image
   placeholders, app icon). Waiting for owner review and approval. Checklist: `PROJECT_PLAN.md` §18.
 - **Milestone 4 — Database & backend integration:** stages 1–9 done on `feat/m4-database` (draft
-  PR #5): migrations, RLS + grants, `search_deals`, storage, seed, `lib/db`, CI with Supabase. Open:
-  staging project (owner), Security Advisor, approval. Checklist: `PROJECT_PLAN.md` §19.
+  PR #5): migrations, RLS + grants, `search_deals`, storage, seed, `lib/db`, CI with Supabase. Staging
+  (`student-deals-staging`, Frankfurt) loaded via CLI and verified, advisors clean, Auth hardened, functions
+  pinned to `fra1` (`vercel.json`). Open: Vercel Preview variables + preview check (owner), approval.
+  Checklist: `PROJECT_PLAN.md` §19.
 - Do not start Milestone 5 without explicit owner approval.
 
 Update this section at the end of every milestone.
@@ -112,7 +114,7 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
   applied with the Supabase CLI (`supabase db push`), never pasted into the SQL Editor.
 - Every new table: RLS enabled in the same migration, explicit grants, policies, pgTAP tests.
 - Functions use `set search_path = ''` and schema-qualified names; prefer `SECURITY INVOKER`.
-- Policies call helpers as `(select public.is_admin())` / `(select auth.uid())` for performance.
+- Policies call helpers as `(select private.is_admin())` / `(select auth.uid())` for performance.
 - "Expired" is derived from `expires_at` vs `public.today_local()` (Europe/Belgrade); do not store it.
 - Regenerate `types/database.ts` after every migration.
 - New tables get no API access by default (default privileges revoked): grant explicitly, list

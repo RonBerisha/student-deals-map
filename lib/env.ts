@@ -15,9 +15,29 @@ const optionalString = z.preprocess(emptyToUndefined, z.string().min(1).optional
 
 const optionalHttpUrl = z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional());
 
+/**
+ * The Supabase client appends `/rest/v1`, `/auth/v1`, … itself, so the variable must be the
+ * project origin only. A pasted API URL (`…/rest/v1/`) otherwise builds without complaint and
+ * fails at the first query with PGRST125 (seen on a Vercel preview, 2026-11-30).
+ */
+const optionalSupabaseUrl = z.preprocess(
+  emptyToUndefined,
+  z
+    .url({ protocol: /^https?$/ })
+    .refine(
+      (value) => {
+        const url = new URL(value);
+        return url.pathname === "/" && url.search === "" && url.hash === "";
+      },
+      { message: "must be the project URL only (https://<project-ref>.supabase.co), no path" },
+    )
+    .transform((value) => new URL(value).origin)
+    .optional(),
+);
+
 export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: optionalHttpUrl,
-  NEXT_PUBLIC_SUPABASE_URL: optionalHttpUrl,
+  NEXT_PUBLIC_SUPABASE_URL: optionalSupabaseUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalString,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalString,
   NEXT_PUBLIC_MAP_TILE_URL: z.preprocess(

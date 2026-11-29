@@ -5,7 +5,7 @@ set local search_path = extensions, public;
 -- Isolate from the demo seed (supabase/seed.sql); the final rollback restores it.
 truncate public.categories, public.businesses, public.deals, public.submissions, public.reports, public.audit_log cascade;
 
-select plan(28);
+select plan(29);
 
 -- Users: active admin, inactive admin, ordinary authenticated user -----------
 insert into auth.users (id, email) values
@@ -23,26 +23,27 @@ select ok((select relrowsecurity from pg_class where oid = 'public.reports'::reg
 select ok((select relrowsecurity from pg_class where oid = 'public.audit_log'::regclass), 'RLS on audit_log');
 
 -- is_admin() (D-06: active admin AND aal2) ------------------------------------
-select is(public.is_admin(), false, 'no session → not admin');
+select is(private.is_admin(), false, 'no session → not admin');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","aal":"aal2","role":"authenticated"}';
-select is(public.is_admin(), true, 'active admin with aal2 → admin');
+select is(private.is_admin(), true, 'active admin with aal2 → admin');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","aal":"aal1","role":"authenticated"}';
-select is(public.is_admin(), false, 'active admin without MFA (aal1) → not admin');
+select is(private.is_admin(), false, 'active admin without MFA (aal1) → not admin');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","aal":"aal2","role":"authenticated"}';
-select is(public.is_admin(), false, 'inactive admin with aal2 → not admin');
+select is(private.is_admin(), false, 'inactive admin with aal2 → not admin');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","aal":"aal2","role":"authenticated"}';
-select is(public.is_admin(), false, 'ordinary user with aal2 → not admin');
+select is(private.is_admin(), false, 'ordinary user with aal2 → not admin');
 
 select is(
-  (select prosecdef from pg_proc where oid = 'public.is_admin()'::regprocedure), true,
+  (select prosecdef from pg_proc where oid = 'private.is_admin()'::regprocedure), true,
   'is_admin is SECURITY DEFINER (admins is not readable by non-admins)');
 select is(
-  (select proconfig from pg_proc where oid = 'public.is_admin()'::regprocedure), array['search_path=""'],
+  (select proconfig from pg_proc where oid = 'private.is_admin()'::regprocedure), array['search_path=""'],
   'is_admin pins an empty search_path');
+select hasnt_function('public', 'is_admin', 'is_admin is not in the API schema (not callable via /rest/v1/rpc)');
 
 -- Fixtures for moderation ------------------------------------------------------
 reset request.jwt.claims;
