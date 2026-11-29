@@ -244,27 +244,28 @@ Security Advisor finding on staging, 2026-11-29).
 
 ## 5. RLS policies
 
-Default: RLS enabled, **no policy = no access**. Write grants for `anon` are revoked on every table.
+Default: RLS enabled, **no policy = no access**. One permissive SELECT policy per table and role
+(Performance Advisor: multiple permissive policies are evaluated for every row). Write grants for `anon` are revoked on every table.
 
 Supabase's default privileges grant `anon`/`authenticated` ALL on new tables in `public` — including
 TRUNCATE, which RLS does not cover. The access-control migration revokes all table, sequence and
 function privileges (and the default privileges for future objects of role `postgres`) and grants back
 explicitly: every new table must grant what it needs.
 
-| Table       | Policy                     | Role                | Command | Rule                          |
-| ----------- | -------------------------- | ------------------- | ------- | ----------------------------- |
-| categories  | `categories_public_read`   | anon, authenticated | SELECT  | `is_active`                   |
-| categories  | `categories_admin_all`     | authenticated       | ALL     | `(select private.is_admin())` |
-| businesses  | `businesses_public_read`   | anon, authenticated | SELECT  | `status = 'published'`        |
-| businesses  | `businesses_admin_all`     | authenticated       | ALL     | `(select private.is_admin())` |
-| deals       | `deals_public_read`        | anon, authenticated | SELECT  | `public.deal_is_public(...)`  |
-| deals       | `deals_admin_all`          | authenticated       | ALL     | `(select private.is_admin())` |
-| submissions | `submissions_admin_read`   | authenticated       | SELECT  | `(select private.is_admin())` |
-| submissions | `submissions_admin_update` | authenticated       | UPDATE  | `(select private.is_admin())` |
-| reports     | `reports_admin_read`       | authenticated       | SELECT  | `(select private.is_admin())` |
-| reports     | `reports_admin_update`     | authenticated       | UPDATE  | `(select private.is_admin())` |
-| admins      | `admins_admin_read`        | authenticated       | SELECT  | `(select private.is_admin())` |
-| audit_log   | `audit_admin_read`         | authenticated       | SELECT  | `(select private.is_admin())` |
+| Table       | Policy                     | Role                | Command                  | Rule                                                        |
+| ----------- | -------------------------- | ------------------- | ------------------------ | ----------------------------------------------------------- |
+| categories  | `categories_read`          | anon, authenticated | SELECT                   | `is_active or (select private.is_admin())`                  |
+| categories  | `categories_admin_*`       | authenticated       | INSERT / UPDATE / DELETE | `(select private.is_admin())`                               |
+| businesses  | `businesses_read`          | anon, authenticated | SELECT                   | `status = 'published' or (select private.is_admin())`       |
+| businesses  | `businesses_admin_*`       | authenticated       | INSERT / UPDATE / DELETE | `(select private.is_admin())`                               |
+| deals       | `deals_read`               | anon, authenticated | SELECT                   | `public.deal_is_public(...) or (select private.is_admin())` |
+| deals       | `deals_admin_*`            | authenticated       | INSERT / UPDATE / DELETE | `(select private.is_admin())`                               |
+| submissions | `submissions_admin_read`   | authenticated       | SELECT                   | `(select private.is_admin())`                               |
+| submissions | `submissions_admin_update` | authenticated       | UPDATE                   | `(select private.is_admin())`                               |
+| reports     | `reports_admin_read`       | authenticated       | SELECT                   | `(select private.is_admin())`                               |
+| reports     | `reports_admin_update`     | authenticated       | UPDATE                   | `(select private.is_admin())`                               |
+| admins      | `admins_admin_read`        | authenticated       | SELECT                   | `(select private.is_admin())`                               |
+| audit_log   | `audit_admin_read`         | authenticated       | SELECT                   | `(select private.is_admin())`                               |
 
 Public inserts into `submissions` / `reports` are performed by the server with the secret key
 (bypasses RLS by design) **only** after Zod validation, Turnstile verification and rate limiting.
