@@ -22,6 +22,10 @@ Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 | 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                  |
 | 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)         |
 | 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default) |
+| 017 | Demo data only locally and on previews; production stays "coming soon"    | Proposed (M3) — owner to confirm            |
+| 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)         |
+| 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)         |
+| 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Accepted 2026-11-29 (M3, technical)         |
 
 ---
 
@@ -177,3 +181,46 @@ with tags per entity (e.g. `business:{slug}`, `deals`), invalidated by admin mut
 **Consequences.** PROJECT_PLAN §5.4 updated. Code that reads request data (cookies, headers) must
 sit inside Suspense boundaries; the bundled docs in `node_modules/next/dist/docs/` are the
 reference for exact APIs.
+
+## ADR-017 — Demo data only locally and on previews; production stays "coming soon"
+
+**Context.** Milestone 3 builds every public page on typed mock data. CLAUDE.md rule 8 forbids mock
+data in production, but merging to `main` deploys to Vercel production.
+**Decision.** `isDemoDataAllowed()` (`lib/env.ts`) is false when `VERCEL_ENV === "production"`.
+There the public layout renders only the "coming soon" page and the data facade
+(`lib/data/catalog.ts`) returns an empty catalog, so no demo business reaches production HTML,
+metadata or RSC payloads. Locally and on PR previews a banner labels all content as examples.
+Demo businesses are fictional, with placeholder contacts (`example.com`, `+383 38 000 0xx`).
+**Consequences.** Production shows the placeholder until real data exists (Milestone 4+ data,
+public launch in Milestone 9). The gate is removed when the facade switches to Supabase.
+
+## ADR-018 — Albanian formatting without runtime `sq` locale data
+
+**Context.** Browsers ship different ICU data; the in-app Chromium formatted `0,03 €` as `€0.03`,
+so server-rendered text differed from the client render and React hydration failed.
+**Decision.** `lib/i18n/format.ts` formats dates (month names from the dictionary), numbers and
+euros deterministically, matching Intl's `sq` output where it exists. Calendar days are computed
+in Europe/Belgrade with a locale-neutral `Intl` call (`en-CA` + `timeZone`).
+**Consequences.** Identical output on server and every browser; no `Intl` with `"sq"` in
+components. Unit tests pin the exact strings.
+
+## ADR-019 — No `upgrade-insecure-requests` in the CSP
+
+**Context.** WebKit applies `upgrade-insecure-requests` even on `http://localhost`, rewriting
+every asset of a local production build to `https://localhost` — all CSS and JS failed in the
+mobile-webkit E2E project (it went unnoticed in Milestone 2 because the smoke test only checked text).
+**Decision.** Drop the directive. All CSP sources are `'self'` or explicit `https://` origins
+(validated), HSTS forces HTTPS in production, and browsers block or upgrade mixed content anyway.
+**Consequences.** E2E runs against the real production build on all three browser projects;
+no loss of protection in production. Revisit with the Milestone 8 CSP hardening.
+
+## ADR-020 — Dynamic public routes may block (`instant = false`) for real 404s
+
+**Context.** With Partial Prefetching, Next.js warns in development when a page reads `params`
+outside `<Suspense>`. Streaming the business/category page behind a shell would send HTTP 200
+before `notFound()` runs for unknown slugs (a "soft 404").
+**Decision.** `/bizneset/[slug]` and `/kategorite/[slug]` set `export const instant = false`.
+Known slugs are prerendered via `generateStaticParams` (fast regardless); unknown slugs return a
+real 404 status (covered by E2E).
+**Consequences.** Navigations to these pages wait for the prerendered page instead of showing an
+instant skeleton; acceptable because the pages are static and small.

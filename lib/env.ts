@@ -97,3 +97,12 @@ export function resolveSiteUrl(input: SiteUrlInput): URL {
   }
   return new URL("http://localhost:3000");
 }
+
+/**
+ * Demo (mock) data may appear locally and on Vercel previews, never on the production
+ * deployment (CLAUDE.md rule 8, ADR-017). Production keeps the "coming soon" page until
+ * real data exists (Milestone 4+).
+ */
+export function isDemoDataAllowed(input: EnvInput & { readonly VERCEL_ENV?: string }): boolean {
+  return input.VERCEL_ENV !== "production";
+}
