@@ -17,6 +17,10 @@ jobs:
     name: Lint, typecheck, test, build, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # A placeholder tile server so the map and its markers render in E2E without a real
+      # provider or key (only the tile images fail to load). Never a real key in CI.
+      NEXT_PUBLIC_MAP_TILE_URL: "https://tiles.e2e.invalid/{z}/{x}/{y}.png"
     steps:
       - uses: actions/checkout@v7
 

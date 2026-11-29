@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./fixtures";
 
 import { sq } from "../../lib/i18n/sq";
 
@@ -97,6 +99,37 @@ test.describe("map page", () => {
     if (await listToggle.isVisible()) await listToggle.click();
     const list = page.getByRole("region", { name: sq.map.listLabel });
     await expect(list.getByRole("link", { name: "Kafe Fakulteti" })).toBeVisible();
+  });
+
+  test("selects a marker with the keyboard (Enter) and closes the preview", async ({ page }) => {
+    await page.goto("/harta");
+    const marker = page.locator(".leaflet-marker-icon").first();
+    const fallback = page.getByText(sq.map.unavailable);
+    await expect(marker.or(fallback)).toBeVisible();
+    test.skip(await fallback.isVisible(), "no tile provider configured for this run");
+
+    const label = (await marker.getAttribute("aria-label")) ?? "";
+    const businessName = label.split(",")[0] ?? "";
+    await marker.focus();
+    await page.keyboard.press("Enter");
+    const close = page.getByRole("button", { name: sq.map.closePreview });
+    await expect(close).toBeVisible();
+    await expect(
+      page.locator('[aria-live="polite"]').getByRole("link", { name: businessName }),
+    ).toBeVisible();
+    await close.click();
+    await expect(close).toBeHidden();
+  });
+
+  test("uses 44px zoom controls", async ({ page }) => {
+    await page.goto("/harta");
+    const zoomIn = page.locator(".leaflet-control-zoom-in");
+    const fallback = page.getByText(sq.map.unavailable);
+    await expect(zoomIn.or(fallback)).toBeVisible();
+    test.skip(await fallback.isVisible(), "no tile provider configured for this run");
+    const box = await zoomIn.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 
   test("shows the map or, without a tile provider, a clear notice", async ({ page }) => {

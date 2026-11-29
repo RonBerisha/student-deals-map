@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /**
  * NFR Responsiveness: every public page at the widths from PROJECT_PLAN §4 (390 px is covered by
