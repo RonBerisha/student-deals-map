@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 2 — Initialization & deployment setup: restarted 2026-11-29; local setup done on `chore/m2-restart`; GitHub and Vercel pending** — see §17
+> Status: **Milestone 2 — Initialization & deployment setup: restarted 2026-11-29; GitHub, CI, Vercel and local Supabase done; waiting on owner approval** — see §17
 > Last updated: 2026-11-28
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -825,9 +825,10 @@ unchanged). The first attempt is preserved in git history (`41ed4eb`).
 - [x] npm scripts incl. `check`, `typecheck`, `db:*`
 - [x] GitHub Actions CI (actions v7: lint, typecheck, format, unit, build, e2e) + Dependabot (majors of eslint, vite, `@types/node`, typescript ignored)
 - [x] Verified locally 2026-11-29: `npm run check` green (20 unit tests), Playwright 6/6 on production build and on dev server, `npm audit` 0 vulnerabilities
-- [ ] **Owner:** delete the old GitHub repo and the old Vercel project, then create a new empty GitHub repo `student-deals-map`
-- [ ] Merge `chore/m2-restart` into `main`, push to the new repo, CI green
-- [ ] GitHub settings: Dependabot alerts + security updates; secret scanning, push protection and an enforced `main` ruleset if the repo is public (not available on a private free repo)
-- [ ] Vercel: import the new repo → verify production + preview deploys and headers
+- [x] Old GitHub repo and old Vercel project deleted; new **public** repo `RonBerisha/student-deals-map` created (owner)
+- [x] `chore/m2-restart` fast-forwarded into `main` (`c1476d8`) and pushed; first CI run green on GitHub (all steps incl. E2E)
+- [x] GitHub settings: secret scanning + push protection, dependency graph, Dependabot alerts + malware alerts + security updates; active ruleset "Protect main" (PR required, 0 approvals, required check "Lint, typecheck, test, build, e2e" with up-to-date branch, no deletions, no force pushes, empty bypass list)
+- [x] Vercel project `student-deals-map` imported (Hobby, no env vars). Production https://student-deals-map.vercel.app verified 2026-11-29: 200, `lang="sq"`, title/h1, `og:locale` `sq_AL`, all security headers incl. CSP + HSTS, no `X-Powered-By`, prerendered; unknown path → 404. Deployment URLs are behind Vercel Authentication (302 to login)
+- [ ] Preview deploy on a pull request (this checklist update is the first PR)
 - [x] WSL2 + Docker Desktop 29.9.3 installed (owner); `npm run db:start` verified 2026-11-29: Postgres 17.12, Auth health 200, Studio and Mailpit respond. Known Windows issue: the `vector` log shipper restarts (needs the Docker daemon on unauthenticated `tcp://localhost:2375` — deliberately not enabled); only Studio's log views are affected
 - [ ] Owner approval of Milestone 2
