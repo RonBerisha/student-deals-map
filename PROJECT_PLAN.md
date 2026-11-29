@@ -829,6 +829,6 @@ unchanged). The first attempt is preserved in git history (`41ed4eb`).
 - [x] `chore/m2-restart` fast-forwarded into `main` (`c1476d8`) and pushed; first CI run green on GitHub (all steps incl. E2E)
 - [x] GitHub settings: secret scanning + push protection, dependency graph, Dependabot alerts + malware alerts + security updates; active ruleset "Protect main" (PR required, 0 approvals, required check "Lint, typecheck, test, build, e2e" with up-to-date branch, no deletions, no force pushes, empty bypass list)
 - [x] Vercel project `student-deals-map` imported (Hobby, no env vars). Production https://student-deals-map.vercel.app verified 2026-11-29: 200, `lang="sq"`, title/h1, `og:locale` `sq_AL`, all security headers incl. CSP + HSTS, no `X-Powered-By`, prerendered; unknown path → 404. Deployment URLs are behind Vercel Authentication (302 to login)
-- [ ] Preview deploy on a pull request (this checklist update is the first PR)
+- [x] First PR (#1, this checklist update): required CI check green, Vercel preview deployed, ruleset reports it mergeable
 - [x] WSL2 + Docker Desktop 29.9.3 installed (owner); `npm run db:start` verified 2026-11-29: Postgres 17.12, Auth health 200, Studio and Mailpit respond. Known Windows issue: the `vector` log shipper restarts (needs the Docker daemon on unauthenticated `tcp://localhost:2375` — deliberately not enabled); only Studio's log views are affected
 - [ ] Owner approval of Milestone 2
