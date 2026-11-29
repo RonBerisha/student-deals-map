@@ -3,7 +3,7 @@
 Mobile-first web app for discovering student discounts in Prishtinë, Kosovo.
 Public interface in Albanian.
 
-> Status: Milestone 2 — project initialization. See [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+> Status: Milestone 3 — public UI on demo data; production shows "coming soon". See [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
 
 ## Stack
 
@@ -32,6 +32,7 @@ npm run dev                  # http://localhost:3000
 | `npm run test`                              | Unit and component tests (Vitest)                                                 |
 | `npm run test:e2e`                          | End-to-end tests (Playwright; first run `npx playwright install chromium webkit`) |
 | `npm run check`                             | lint + typecheck + format check + unit tests + build                              |
+| `npm run build:prod-gate`                   | Build + check that no demo data reaches production (`VERCEL_ENV=production`)      |
 | `npm run db:start` / `db:stop` / `db:reset` | Local Supabase (requires Docker)                                                  |
 | `npm run db:test`                           | Database tests (pgTAP)                                                            |
 | `npm run db:types`                          | Regenerate `types/database.ts`                                                    |

@@ -60,3 +60,13 @@ body {
 .leaflet-control-attribution {
   font-size: 11px;
 }
+
+/* Zoom buttons: 44px touch targets (NFR, WCAG 2.5.8); Leaflet's default is 26–30px.
+   Higher specificity than leaflet.css, which loads after this file. */
+.leaflet-container .leaflet-bar a,
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}

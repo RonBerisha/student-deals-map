@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 3 — Frontend UI/UX: implemented on branch `feat/m3-ui`, checks green; waiting for owner review on mobile and desktop** — see §18
+> Status: **Milestone 4 — Database & backend integration: stages 1–9 done on `feat/m4-database` (draft PR #5); stage 10 (staging project, Security Advisor) needs the owner. Milestone 3 gap PR #4 awaits merge** — see §19
 > Last updated: 2026-11-29
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -440,7 +440,8 @@ except the append-only `audit_log` (`created_at` only).
 5. `submissions`, `reports`.
 6. `audit_log` + triggers (if D-07 approved).
 7. RLS enablement + policies + column grants for every table.
-8. SQL functions: `search_deals`, `nearby_deals`, `approve_submission`, `admin_dashboard_stats`.
+8. SQL functions: `search_deals` (M4). Owner decision 2026-11-29: `nearby_deals` moves to M5,
+   `approve_submission` and `admin_dashboard_stats` to M7 — each is built with the UI that uses it.
 9. Storage buckets + storage policies.
 10. `seed.sql` — categories (production-safe) and realistic demo data (local/staging only).
 
@@ -602,7 +603,7 @@ student-deals-map/
 │   ├── database.md                   # Schema, indexes, RLS, functions
 │   ├── decisions.md                  # Architecture Decision Records
 │   └── runbooks/                     # (M8–M9) deploy, rollback, admin onboarding, backups
-├── .github/workflows/ci.yml          # (M2) lint · typecheck · unit · build · (M8) e2e
+├── .github/workflows/ci.yml          # lint · typecheck · format · unit · prod-gate build · build · e2e
 ├── CLAUDE.md
 ├── PROJECT_PLAN.md
 ├── .env.example
@@ -656,17 +657,17 @@ Each milestone ends with: checks run (lint, typecheck, tests, build), docs updat
 
 ## 11. Testing strategy
 
-| Level         | Tool                                                                                | Scope                                                                                                                                                                                       | When                           |
-| ------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Static        | TypeScript strict, ESLint, Prettier                                                 | Whole codebase                                                                                                                                                                              | Every commit (CI)              |
-| Unit          | Vitest                                                                              | `lib/` — Zod schemas, slugify (Albanian), expiry/verification logic in Europe/Belgrade, distance & bounds, directions URLs, IP hashing, rate-limit logic, file-signature checks, formatters | M2 onward                      |
-| Component     | Vitest + Testing Library (jsdom)                                                    | DealCard states (verified/stale/expiring), forms (validation messages in Albanian), filters                                                                                                 | M3 onward                      |
-| Database      | pgTAP via `supabase test db`                                                        | RLS per table × role (anon / authenticated non-admin / admin aal1 / admin aal2), column grants, constraints, `approve_submission` atomicity, storage policies                               | M4 onward                      |
-| Integration   | Vitest against local Supabase                                                       | Services & Server Actions: submission pipeline, report pipeline, approval                                                                                                                   | M6–M7                          |
-| End-to-end    | Playwright (Chromium desktop + mobile emulation, WebKit mobile)                     | Discover → filter → business page → directions; submit offer; report; admin login → approve → visible publicly; unauthenticated `/admin` redirect                                           | M5 onward                      |
-| Accessibility | Playwright + axe (dependency pending approval) + manual keyboard/screen-reader pass | Key pages                                                                                                                                                                                   | M3, M8                         |
-| Performance   | Lighthouse (mobile), Vercel Speed Insights optional                                 | Home, map, business page                                                                                                                                                                    | M5, M8                         |
-| Security      | Supabase Advisors, `npm audit`, header scan, manual API abuse tests                 | Platform                                                                                                                                                                                    | Every milestone; deep audit M8 |
+| Level         | Tool                                                                     | Scope                                                                                                                                                                                       | When                           |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Static        | TypeScript strict, ESLint, Prettier                                      | Whole codebase                                                                                                                                                                              | Every commit (CI)              |
+| Unit          | Vitest                                                                   | `lib/` — Zod schemas, slugify (Albanian), expiry/verification logic in Europe/Belgrade, distance & bounds, directions URLs, IP hashing, rate-limit logic, file-signature checks, formatters | M2 onward                      |
+| Component     | Vitest + Testing Library (jsdom)                                         | DealCard states (verified/stale/expiring), forms (validation messages in Albanian), filters                                                                                                 | M3 onward                      |
+| Database      | pgTAP via `supabase test db`                                             | RLS per table × role (anon / authenticated non-admin / admin aal1 / admin aal2), column grants, constraints, `approve_submission` atomicity, storage policies                               | M4 onward                      |
+| Integration   | Vitest against local Supabase                                            | Services & Server Actions: submission pipeline, report pipeline, approval                                                                                                                   | M6–M7                          |
+| End-to-end    | Playwright (Chromium desktop + mobile emulation, WebKit mobile)          | Discover → filter → business page → directions; submit offer; report; admin login → approve → visible publicly; unauthenticated `/admin` redirect                                           | M2 smoke, M3 discovery, M5+    |
+| Accessibility | Playwright + `@axe-core/playwright` + manual keyboard/screen-reader pass | Key pages                                                                                                                                                                                   | M3, M8                         |
+| Performance   | Lighthouse (mobile), Vercel Speed Insights optional                      | Home, map, business page                                                                                                                                                                    | M5, M8                         |
+| Security      | Supabase Advisors, `npm audit`, header scan, manual API abuse tests      | Platform                                                                                                                                                                                    | Every milestone; deep audit M8 |
 
 **Rules:** tests are never weakened or skipped to pass; security is never disabled for tests
 (RLS tests run with real roles/JWTs); Turnstile uses Cloudflare's official test keys in
@@ -689,7 +690,7 @@ flows by E2E; UI components covered where they contain logic.
 
 ### 12.2 Workflow
 
-1. Feature branch → PR → CI (lint, typecheck, unit, build; E2E from M5) → Vercel preview.
+1. Feature branch → PR → CI (lint, typecheck, format, unit, production-gate build, build, E2E + axe) → Vercel preview.
 2. Owner reviews preview → merge to `main` → Vercel production deploy.
 3. Database: migrations are committed SQL (never pasted into the Supabase SQL Editor — owner
    decision 2026-11-29); applied to staging with `supabase db push`
@@ -781,7 +782,7 @@ Details and alternatives in [`docs/decisions.md`](docs/decisions.md).
 | **D-11** | Hosting tier & domain    | Free tiers through M8; decide **domain name** and **Supabase Pro** before launch                                                                                          |
 | **D-12** | Data retention           | Submitter contact data and IP hashes purged **12 months** after review; rejected uploads after 30 days                                                                    |
 | **D-13** | Brand & typography       | Product name as displayed to students (keep "Student Deals Map" or an Albanian name?); font **Geist**                                                                     |
-| **D-14** | Repository visibility    | **Private during development, public at launch** for the portfolio (no secrets are ever committed either way)                                                             |
+| **D-14** | Repository visibility    | **Private during development, public at launch** (no secrets are ever committed either way) — superseded: public since 2026-11-29 (ADR-021)                               |
 | **D-15** | Extra dev dependencies   | Approve: `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@axe-core/playwright`, `server-only`, `supabase` (CLI, dev)                                   |
 
 ---
@@ -866,11 +867,52 @@ Branch `feat/m3-ui`. All public pages on typed mock data; no Supabase dependency
 - [x] Fixes found while testing: hydration mismatch from browser ICU data (ADR-018), WebKit + CSP
       `upgrade-insecure-requests` broke all assets on the production build (ADR-019), soft-404 risk on
       dynamic routes (ADR-020), map markers below the 24 px target size
-- [ ] **Owner:** create a MapTiler key (D-02, restricted to localhost, the Vercel preview domain and
-      production) and add `NEXT_PUBLIC_MAP_TILE_URL` / `NEXT_PUBLIC_MAP_API_KEY` to Vercel Preview —
-      until then previews show the map fallback (the list works)
-- [ ] **Owner:** review the pages on mobile and desktop (exit criterion) and the Albanian copy
+- [x] MapTiler key (owner), restricted by origin; `NEXT_PUBLIC_MAP_TILE_URL` (256 px XYZ template with `{key}`) and
+      `NEXT_PUBLIC_MAP_API_KEY` set for Vercel **Preview**; preview map verified (16/16 tiles, CSP `img-src` only `api.maptiler.com`)
+- [x] PR #3 merged (`444f76f`); its **production deploy failed** (gate-only build path, fixed in Stage 1 below);
+      production kept serving the Milestone 2 build
+
+Gap closure after the Phase 1 review (branch `fix/m3-gaps`, owner-approved plan, one commit per stage):
+
+- [x] Stage 1 — production build fixed: `generateMetadata()` respects the gate; CI builds with `VERCEL_ENV=production`
+      and `scripts/check-production-gate.mjs` fails on demo data in prerendered output (verified both ways)
+- [x] Stage 2 — responsive sweep: every page at 360/768/1024/1440 px without overflow (36 cases, negative control);
+      no layout changes needed
+- [x] Stage 3 — accessibility: Enter/Space selects map markers (was broken), reduced motion disables map animation,
+      44 px zoom buttons, CI renders the real map via a placeholder tile server (ADR-022); keyboard tab order checked
+- [x] Stage 4 — `ImagePlaceholder` (16:9 / 4:3), 16:9 cover on business pages (§9)
+- [x] Stage 5 — app icon (`app/icon.svg`, `app/apple-icon.tsx`) replaces the Next.js favicon
+- [x] Stage 6 — ADR-017 accepted, ADR-021 (public repo), ADR-022; doc drift fixed (§8, §11, §12.2, D-14)
+- [ ] **Owner:** review on phone and desktop, incl. Albanian copy (exit criterion)
+- [ ] **Owner:** set Vercel Function Region to `fra1` (Frankfurt) before Milestone 4
 - [ ] Owner approval of Milestone 3
 
 Deferred by plan (not Milestone 3): real search/filters/nearby and marker clustering (M5); report and
 submission flows, gallery, Open Graph image, JSON-LD, sitemap/robots (M6); manual screen-reader pass (M8).
+
+## 19. Milestone 4 checklist
+
+Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved recommended scope.
+
+- [x] Stage 1 — local auth hardening (`supabase/config.jsonc`): sign-up off, password ≥ 12 with lower/upper
+      letters and digits, secure password change, TOTP MFA on, local log collection off (verified on the running stack)
+- [x] Stage 2 — extensions (`unaccent`, `pg_trgm`), enums, `set_updated_at`, `normalize_search` (immutable wrapper),
+      `today_local`; `categories`, `businesses`, `deals` with constraints, generated search columns, trigram indexes
+- [x] Stage 3 — `admins` + `is_admin()` (active + aal2), `submissions`, `reports`, append-only `audit_log` (no PII)
+- [x] Stage 4 — access control: Supabase default privileges revoked (incl. TRUNCATE), explicit grants, column grants,
+      RLS policies; pgTAP matrix for anon / non-admin / admin aal1 / inactive admin / admin aal2
+- [x] Stage 5 — `search_deals()` (INVOKER, public-only, wildcard-safe, capped)
+- [x] Stage 6 — storage buckets `business-images` (public) and `submission-uploads` (private) with policies
+- [x] Stage 7 — demo seed generated from `lib/mock/data.ts` (`npm run db:seed:generate`); `types/database.ts`
+- [x] Stage 8 — pages read from Supabase (`lib/supabase/public.ts`, `lib/db/*`, Zod-parsed rows); production gate kept
+- [x] Stage 9 — CI runs local Supabase: pgTAP, type/seed drift checks, build + E2E against the database
+- [x] Verified locally 2026-11-29: pgTAP 148/148; `npm run check` (83 unit tests, build prerendered from the database);
+      Playwright 108/108 on dev server and production build; production-gate build clean; database outage shows the
+      Albanian error page with code-only logs; REST/storage probes as anon refused
+- [ ] **Owner:** create the Supabase **staging** project (EU Frankfurt), then run `npx supabase login` and
+      `npx supabase link --project-ref <ref>` (interactive); set Vercel **Preview** variables
+      `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (until then PR previews fail on purpose)
+- [ ] With owner approval: `supabase db push --include-seed` to staging; verify the preview against staging
+- [ ] Hosted staging Auth settings matching `config.jsonc` (sign-up off, password rules, TOTP), Security Advisor clean
+- [ ] **Owner:** Vercel Function Region `fra1`
+- [ ] Owner approval of Milestone 4

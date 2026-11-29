@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 
 import type { BusinessView } from "@/types/domain";
@@ -32,12 +32,23 @@ function icon(business: BusinessView, selected: boolean): L.DivIcon {
   });
 }
 
+/** `prefers-reduced-motion` (§9): map panning and zoom then jump instead of animating. */
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /** Pans to the selected business when it is chosen from the list. */
-function PanToSelected({ target }: { readonly target: BusinessView | undefined }) {
+function PanToSelected({
+  target,
+  animate,
+}: {
+  readonly target: BusinessView | undefined;
+  readonly animate: boolean;
+}) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.panTo([target.latitude, target.longitude], { animate: true });
-  }, [map, target]);
+    if (target) map.panTo([target.latitude, target.longitude], { animate });
+  }, [map, target, animate]);
   return null;
 }
 
@@ -50,6 +61,8 @@ export default function DealsMap({
   focus,
   zoom = 14,
 }: DealsMapProps) {
+  // Client-only component (loaded with ssr: false), so `window` exists on first render.
+  const [reducedMotion] = useState(prefersReducedMotion);
   const selected = useMemo(
     () => businesses.find((b) => b.id === selectedId),
     [businesses, selectedId],
@@ -63,6 +76,9 @@ export default function DealsMap({
       center={center}
       zoom={zoom}
       scrollWheelZoom={false}
+      zoomAnimation={!reducedMotion}
+      fadeAnimation={!reducedMotion}
+      markerZoomAnimation={!reducedMotion}
       className="h-full w-full"
       aria-label={sq.map.label}
     >
@@ -86,11 +102,20 @@ export default function DealsMap({
                 element?.setAttribute("role", "button");
               },
               click: () => onSelect?.(business.id),
+              // Leaflet's own Enter handling only opens popups (unused here): markers are
+              // role="button", so Enter and Space select them like a click.
+              keypress: (event) => {
+                const key = event.originalEvent.key;
+                if (onSelect && (key === "Enter" || key === " ")) {
+                  event.originalEvent.preventDefault();
+                  onSelect(business.id);
+                }
+              },
             }}
           />
         );
       })}
-      {onSelect ? <PanToSelected target={selected} /> : null}
+      {onSelect ? <PanToSelected target={selected} animate={!reducedMotion} /> : null}
     </MapContainer>
   );
 }

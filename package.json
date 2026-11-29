@@ -21,9 +21,12 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local > types/database.ts"
+    "db:types": "supabase gen types typescript --local --schema public > types/database.ts && prettier --write types/database.ts",
+    "build:prod-gate": "next build && node scripts/check-production-gate.mjs",
+    "db:seed:generate": "node scripts/generate-seed.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
     "leaflet": "1.9.4",
     "lucide-react": "1.84.0",
     "next": "16.4.6",

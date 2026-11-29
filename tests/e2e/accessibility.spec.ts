@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /**
  * Automated WCAG 2.2 A/AA checks (NFR Accessibility). Automated scans catch a subset of issues;

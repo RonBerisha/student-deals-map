@@ -23,10 +23,13 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
   env validation, security headers, Supabase CLI config (local stack verified), CI, Dependabot. Public
   repo `RonBerisha/student-deals-map` with ruleset "Protect main" (PR + green CI required); production
   https://student-deals-map.vercel.app. Checklist and audit notes: `PROJECT_PLAN.md` §17.
-- **Milestone 3 — Frontend UI/UX:** implemented on branch `feat/m3-ui` (all public pages on typed mock
-  data, map, design tokens, UI primitives, 74 unit/component + 66 E2E/axe tests green); waiting for
-  owner review. Checklist: `PROJECT_PLAN.md` §18.
-- Do not start Milestone 4 without explicit owner approval.
+- **Milestone 3 — Frontend UI/UX:** merged (PR #3) plus gap-closure branch `fix/m3-gaps`
+  (production-gate build fix, responsive sweep, map keyboard/reduced-motion/44 px zoom, image
+  placeholders, app icon). Waiting for owner review and approval. Checklist: `PROJECT_PLAN.md` §18.
+- **Milestone 4 — Database & backend integration:** stages 1–9 done on `feat/m4-database` (draft
+  PR #5): migrations, RLS + grants, `search_deals`, storage, seed, `lib/db`, CI with Supabase. Open:
+  staging project (owner), Security Advisor, approval. Checklist: `PROJECT_PLAN.md` §19.
+- Do not start Milestone 5 without explicit owner approval.
 
 Update this section at the end of every milestone.
 
@@ -72,9 +75,11 @@ Exact versions: see `package.json` (pinned in Milestone 2).
 | `npm run test`                              | Vitest unit/component tests                                                 |
 | `npm run test:e2e`                          | Playwright (dev server locally; production build when `CI=1`)               |
 | `npm run build`                             | Production build                                                            |
+| `npm run build:prod-gate`                   | Build + demo-data leak check; run with `VERCEL_ENV=production` (ADR-017)    |
 | `npm run db:start` / `db:stop` / `db:reset` | Local Supabase (Docker) / reset + seed                                      |
 | `npm run db:test`                           | pgTAP tests (`supabase test db`)                                            |
 | `npm run db:types`                          | Regenerate `types/database.ts`                                              |
+| `npm run db:seed:generate`                  | Regenerate `supabase/seed.sql` from `lib/mock/data.ts` (CI checks drift)    |
 
 **Definition of done for any change:** lint, typecheck, unit tests and build pass; relevant
 E2E/DB tests pass; docs updated; result reported with the commands actually run.
@@ -110,6 +115,11 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - Policies call helpers as `(select public.is_admin())` / `(select auth.uid())` for performance.
 - "Expired" is derived from `expires_at` vs `public.today_local()` (Europe/Belgrade); do not store it.
 - Regenerate `types/database.ts` after every migration.
+- New tables get no API access by default (default privileges revoked): grant explicitly, list
+  columns in queries (`select *` fails for `anon` on tables with hidden columns).
+- pgTAP files truncate content tables inside their rolled-back transaction (isolation from the seed).
+- Local dev needs Docker + `npm run db:start`; `.env.local` holds the local stack's URL and
+  publishable key (fixed development values). Builds read the database (prerendering).
 - Never apply migrations to production without owner approval.
 
 ## Security rules
@@ -147,6 +157,9 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - E2E (Playwright): discovery, business page, submission, report, admin approval; mobile + desktop.
 - Non-production uses Cloudflare Turnstile **test keys**; never bypass verification in code paths.
 - Do not skip, delete or loosen a failing test to make CI green; fix the cause or report it.
+- E2E specs import `test`/`expect` from `tests/e2e/fixtures.ts` (placeholder map tiles, ADR-022).
+- Anything gated by environment (e.g. ADR-017) needs a build/test in that environment: CI builds
+  with `VERCEL_ENV=production` because the first production deploy of M3 failed on such a path.
 
 ## Git conventions
 
