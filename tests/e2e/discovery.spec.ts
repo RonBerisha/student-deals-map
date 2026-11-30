@@ -72,12 +72,22 @@ test.describe("discovery", () => {
     await expect(page.getByRole("heading", { name: sq.business.hours })).toBeVisible();
   });
 
-  test("returns a real 404 for unknown businesses and pages", async ({ page }) => {
-    const business = await page.goto("/bizneset/nuk-ekziston");
-    expect(business?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(sq.notFound.title);
+  test("unknown slugs show the not-found page and stay out of search results", async ({ page }) => {
+    // A fresh slug exercises the first request, which Cache Components answers with 200 + noindex
+    // (soft 404; ADR-020 update). Cached repeats answer 404. Both must show not-found + noindex.
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    for (const path of [`/bizneset/nuk-ekziston-${suffix}`, `/kategorite/nuk-ekziston-${suffix}`]) {
+      const response = await page.goto(path);
+      expect([200, 404]).toContain(response?.status());
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(sq.notFound.title);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    }
+  });
+
+  test("returns a real 404 for routes that do not exist", async ({ page }) => {
     const unknown = await page.goto("/faqe-qe-nuk-ekziston");
     expect(unknown?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(sq.notFound.title);
   });
 
   test("opens and closes the report dialog with the keyboard (FR-11 UI)", async ({ page }) => {

@@ -4,30 +4,32 @@ Format: context → decision → consequences. Status: **Proposed** (awaiting ow
 **Accepted**, **Rejected**, **Superseded by ADR-xxx**. Never delete an ADR; supersede it.
 Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 
-| ADR | Title                                                                     | Status                                      |
-| --- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| 001 | Next.js App Router, Server Components and Server Actions                  | Accepted (owner-specified stack)            |
-| 002 | Supabase as the only backend; no ORM                                      | Accepted (owner-specified stack)            |
-| 003 | Leaflet with a keyed OSM-based raster tile provider                       | Accepted 2026-11-28 (D-02)                  |
-| 004 | Public writes go through Server Actions; `anon` has no write access       | Accepted 2026-11-28 (D-04)                  |
-| 005 | Image upload pipeline                                                     | Accepted 2026-11-28                         |
-| 006 | Invite-only admins with mandatory TOTP MFA enforced in RLS                | Accepted 2026-11-28 (D-06)                  |
-| 007 | Plain lat/lng columns; PostGIS deferred                                   | Accepted 2026-11-28                         |
-| 008 | Expiry derived from dates in Europe/Belgrade, not stored as status        | Accepted 2026-11-28                         |
-| 009 | Search with `unaccent` + `pg_trgm`                                        | Accepted 2026-11-28                         |
-| 010 | Submissions as versioned JSONB payload + atomic approval function         | Accepted 2026-11-28                         |
-| 011 | Anti-abuse: Turnstile, honeypot, IP-hash rate limiting on existing tables | Accepted 2026-11-28 (D-03)                  |
-| 012 | Single-locale Albanian string dictionary, no i18n framework               | Accepted 2026-11-28 (D-08)                  |
-| 013 | Trigger-based audit log                                                   | Accepted 2026-11-28 (D-07)                  |
-| 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                  |
-| 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)         |
-| 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default) |
-| 017 | Demo data only locally and on previews; production stays "coming soon"    | Accepted 2026-11-29 (owner, M3)             |
-| 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)         |
-| 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)         |
-| 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Accepted 2026-11-29 (M3, technical)         |
-| 021 | Public GitHub repository during development (deviates from D-14)          | Accepted 2026-11-29 (owner)                 |
-| 022 | E2E map coverage with a placeholder tile server                           | Accepted 2026-11-29 (M3, technical)         |
+| ADR | Title                                                                     | Status                                        |
+| --- | ------------------------------------------------------------------------- | --------------------------------------------- |
+| 001 | Next.js App Router, Server Components and Server Actions                  | Accepted (owner-specified stack)              |
+| 002 | Supabase as the only backend; no ORM                                      | Accepted (owner-specified stack)              |
+| 003 | Leaflet with a keyed OSM-based raster tile provider                       | Accepted 2026-11-28 (D-02)                    |
+| 004 | Public writes go through Server Actions; `anon` has no write access       | Accepted 2026-11-28 (D-04)                    |
+| 005 | Image upload pipeline                                                     | Accepted 2026-11-28                           |
+| 006 | Invite-only admins with mandatory TOTP MFA enforced in RLS                | Accepted 2026-11-28 (D-06)                    |
+| 007 | Plain lat/lng columns; PostGIS deferred                                   | Accepted 2026-11-28                           |
+| 008 | Expiry derived from dates in Europe/Belgrade, not stored as status        | Accepted 2026-11-28                           |
+| 009 | Search with `unaccent` + `pg_trgm`                                        | Accepted 2026-11-28                           |
+| 010 | Submissions as versioned JSONB payload + atomic approval function         | Accepted 2026-11-28                           |
+| 011 | Anti-abuse: Turnstile, honeypot, IP-hash rate limiting on existing tables | Accepted 2026-11-28 (D-03)                    |
+| 012 | Single-locale Albanian string dictionary, no i18n framework               | Accepted 2026-11-28 (D-08)                    |
+| 013 | Trigger-based audit log                                                   | Accepted 2026-11-28 (D-07)                    |
+| 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                    |
+| 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)           |
+| 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default)   |
+| 017 | Demo data only locally and on previews; production stays "coming soon"    | Accepted 2026-11-29 (owner, M3)               |
+| 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)           |
+| 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)           |
+| 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Amended 2026-11-30 (owner: soft 404 accepted) |
+| 021 | Public GitHub repository during development (deviates from D-14)          | Accepted 2026-11-29 (owner)                   |
+| 022 | E2E map coverage with a placeholder tile server                           | Accepted 2026-11-29 (M3, technical)           |
+| 023 | RLS helper functions live in a non-exposed `private` schema               | Accepted 2026-11-29 (M4, Security Advisor)    |
+| 024 | Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`     | Accepted 2026-11-30 (owner, M4)               |
 
 ---
 
@@ -230,6 +232,17 @@ Known slugs are prerendered via `generateStaticParams` (fast regardless); unknow
 real 404 status (covered by E2E).
 **Consequences.** Navigations to these pages wait for the prerendered page instead of showing an
 instant skeleton; acceptable because the pages are static and small.
+**Update 2026-11-30 (M4 audit).** The 404 guarantee does not hold. The bundled docs
+(`loading.md`, "Status codes") state that with Cache Components a request-time `notFound()` runs
+after the shell is sent, even with `instant = false`, so the **first** request for an unknown slug
+answers 200 with `<meta name="robots" content="noindex">` and the not-found UI; later requests
+for the same slug get 404 from the cache. The E2E test passed only through CI retries.
+**Owner decision 2026-11-30.** The documented soft 404 is accepted: unknown business/category slugs
+may answer 200 on the first request as long as they render the not-found page with `noindex`.
+A Proxy-side slug check was rejected (a database lookup in front of every page request).
+`instant = false` stays (navigation may block). E2E checks a fresh slug for not-found + `noindex`
+(status 200 or 404); unmatched routes must still return a real 404. Revisit if analytics or a
+crawler report ever needs real 404 statuses.
 
 ## ADR-021 — Public GitHub repository during development (deviates from D-14)
 
@@ -252,3 +265,26 @@ and its markers render; a shared Playwright fixture (`tests/e2e/fixtures.ts`) an
 requests with a transparent PNG so `networkidle` never stalls on an unresolvable host.
 **Consequences.** Keyboard selection, zoom-button size and axe scans cover the real map in CI.
 All E2E specs import `test`/`expect` from `./fixtures`.
+
+## ADR-023 — RLS helper functions live in a non-exposed `private` schema
+
+**Context.** The staging Security Advisor flagged `public.is_admin()`: a `SECURITY DEFINER`
+function in an API-exposed schema is callable as `/rest/v1/rpc/is_admin` by anyone.
+**Decision.** Helpers that only RLS policies need live in schema `private` (not exposed by the Data
+API). `anon`/`authenticated` get `USAGE` on the schema and `EXECUTE` on the function, because
+policies run with the caller's privileges. Policies call `(select private.is_admin())`.
+**Consequences.** `rpc/is_admin` returns 404; the Security Advisor is clean. New security helpers
+follow the same pattern; functions meant for the API (e.g. `search_deals`) stay in `public`.
+
+## ADR-024 — Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`
+
+**Context.** The first staging project was created in Ireland and filled by pasting SQL into the
+SQL Editor, so it had no migration history. The Vercel dashboard setting for the function region
+could not be found, leaving functions in the default `iad1` (US East), far from the database.
+**Decision.** The owner deleted that project and created `student-deals-staging` in
+`eu-central-1` (Frankfurt). It is loaded only with `supabase db push --include-seed` against the
+session pooler, with the database password typed at a hidden prompt (never stored). Functions are
+pinned to `fra1` in `vercel.json` (`regions`), which applies to every deployment.
+**Consequences.** Staging matches local migration history exactly and is next to the functions.
+Production (M9) follows the same path, without `--include-seed` (ADR-017). `vercel.json` must be
+kept in sync if the database ever moves region.

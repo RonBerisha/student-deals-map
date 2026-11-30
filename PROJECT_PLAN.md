@@ -1,7 +1,7 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 4 — Database & backend integration: stages 1–9 done on `feat/m4-database` (draft PR #5); stage 10 (staging project, Security Advisor) needs the owner. Milestone 3 gap PR #4 awaits merge** — see §19
-> Last updated: 2026-11-29
+> Status: **Milestone 4 — Database & backend integration: implementation merged (PRs #5, #6); staging verified; completion audit 2026-11-30 — awaiting owner decisions and approval** — see §19
+> Last updated: 2026-11-30
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
 ---
@@ -892,7 +892,8 @@ submission flows, gallery, Open Graph image, JSON-LD, sitemap/robots (M6); manua
 
 ## 19. Milestone 4 checklist
 
-Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved recommended scope.
+Branch `feat/m4-database`: PR #5 (stages 1–9) and PR #6 (advisor fixes, `vercel.json`, env check) merged; PR #7 docs.
+Owner-approved recommended scope.
 
 - [x] Stage 1 — local auth hardening (`supabase/config.jsonc`): sign-up off, password ≥ 12 with lower/upper
       letters and digits, secure password change, TOTP MFA on, local log collection off (verified on the running stack)
@@ -922,6 +923,16 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
       the new project (publishable key only). `NEXT_PUBLIC_SUPABASE_URL` must be the origin only; `lib/env.ts` now
       rejects a path (a pasted `/rest/v1` URL had failed the preview with PGRST125)
 - [x] Preview verified against staging 2026-11-30 (commit `b833af1`): home, offers (13), search `q=printim` (1),
-      category filter, map with markers, business page, unknown business → 404; functions run in `fra1`
+      category filter, map with markers, business page, unknown business → 404 (a cached repeat request; see the audit
+      finding on the first request); functions run in `fra1`
 - [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
+- [x] Completion audit 2026-11-30 at `5f67dcc`: `db:reset` + pgTAP 149/149; type/seed drift none; `npm run check`
+      (85 unit tests); production-gate build clean (78 files); build; Playwright 102 passed / 78 skipped locally
+      (72 desktop-only responsive by design, 6 map tests without tile URL — 32/32 discovery with the CI placeholder);
+      `npm audit --omit=dev` 0 vulnerabilities; CI green on PR #6; ADR-023/024 added
+- [x] **Audit finding A1 (resolved 2026-11-30):** the first request for an unknown business/category slug answers
+      200 + `noindex` (soft 404) — documented Cache Components behaviour. Owner accepted the soft 404 (ADR-020
+      amended); E2E now checks a fresh slug for not-found + `noindex`, unmatched routes still for a real 404
+- [ ] **Audit finding A2 (open):** §6.3 step 10 plans production-safe categories separate from demo data, but
+      `supabase/seed.sql` mixes both. Needed before production data (M9): split the seed or add a categories migration
 - [ ] Owner approval of Milestone 4
