@@ -1,6 +1,6 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 4 — Database & backend integration: implementation merged (PRs #5, #6); staging verified; completion audit 2026-11-30 — awaiting owner decisions and approval** — see §19
+> Status: **Milestone 4 — Database & backend integration: approved by the owner 2026-11-30** (finding A2 moved to Milestone 9). Milestone 5 starts only after explicit owner approval — see §19
 > Last updated: 2026-11-30
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
@@ -651,7 +651,7 @@ Each milestone ends with: checks run (lint, typecheck, tests, build), docs updat
 | 6   | **Business pages & submissions**         | Business page (SEO, JSON-LD, gallery, directions), submission form (multi-step, images, Turnstile, rate limit), report form                                                                                                                            | E2E submission + report flows; abuse controls verified                                                               |
 | 7   | **Admin dashboard**                      | Login + MFA, protected layout, CRUD, submission approval, reports queue, verification, stats, audit log                                                                                                                                                | E2E admin flows; RLS denies non-admin/no-MFA access                                                                  |
 | 8   | **Testing, security & production audit** | Coverage gaps closed, accessibility audit, performance budget, security audit, CSP hardening, backup/restore test, runbooks                                                                                                                            | All checks green; audit report with findings resolved or accepted                                                    |
-| 9   | **Launch & portfolio**                   | Production Supabase, domain, real data entry, monitoring, privacy/terms final, README, case study, screenshots                                                                                                                                         | Production live; launch checklist complete                                                                           |
+| 9   | **Launch & portfolio**                   | Production Supabase (incl. production-safe categories, M4 finding A2), domain, real data entry, monitoring, privacy/terms final, README, case study, screenshots                                                                                       | Production live; launch checklist complete                                                                           |
 
 ---
 
@@ -933,6 +933,7 @@ Owner-approved recommended scope.
 - [x] **Audit finding A1 (resolved 2026-11-30):** the first request for an unknown business/category slug answers
       200 + `noindex` (soft 404) — documented Cache Components behaviour. Owner accepted the soft 404 (ADR-020
       amended); E2E now checks a fresh slug for not-found + `noindex`, unmatched routes still for a real 404
-- [ ] **Audit finding A2 (open):** §6.3 step 10 plans production-safe categories separate from demo data, but
-      `supabase/seed.sql` mixes both. Needed before production data (M9): split the seed or add a categories migration
-- [ ] Owner approval of Milestone 4
+- [x] **Audit finding A2 → Milestone 9 (owner, 2026-11-30):** §6.3 step 10 plans production-safe categories
+      separate from demo data, but `supabase/seed.sql` mixes both. Before production data: split the seed or add a
+      categories migration (production is pushed without `--include-seed`, ADR-017/024)
+- [x] **Owner approved Milestone 4** (2026-11-30)
