@@ -26,11 +26,11 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
 - **Milestone 3 — Frontend UI/UX:** merged (PR #3) plus gap-closure branch `fix/m3-gaps`
   (production-gate build fix, responsive sweep, map keyboard/reduced-motion/44 px zoom, image
   placeholders, app icon). Waiting for owner review and approval. Checklist: `PROJECT_PLAN.md` §18.
-- **Milestone 4 — Database & backend integration:** stages 1–9 done on `feat/m4-database` (draft
-  PR #5): migrations, RLS + grants, `search_deals`, storage, seed, `lib/db`, CI with Supabase. Staging
-  (`student-deals-staging`, Frankfurt) loaded via CLI and verified, advisors clean, Auth hardened, functions
-  pinned to `fra1` (`vercel.json`). Open: Vercel Preview variables + preview check (owner), approval.
-  Checklist: `PROJECT_PLAN.md` §19.
+- **Milestone 4 — Database & backend integration:** complete; approved 2026-11-30. Merged (PRs #5, #6): migrations, RLS + grants,
+  `search_deals`, storage, seed, `lib/db`, CI with Supabase. Staging (`student-deals-staging`,
+  Frankfurt) loaded via CLI and verified, advisors clean, Auth hardened, functions pinned to `fra1`
+  (`vercel.json`), preview verified. Completion audit 2026-11-30. Carried to Milestone 9: production-safe
+  categories seed (finding A2). Checklist: `PROJECT_PLAN.md` §19.
 - Do not start Milestone 5 without explicit owner approval.
 
 Update this section at the end of every milestone.
@@ -105,7 +105,8 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
   mutations revalidate affected tags/paths. Pages read data only through `lib/data/*` (M3: demo
   data; M4: `lib/db`). Demo data never reaches production (`isDemoDataAllowed`, ADR-017).
 - Cache Components: read `searchParams`/runtime data inside `<Suspense>`; compute "today" only inside
-  `'use cache'` functions; dynamic routes need `generateStaticParams` (≥ 1 param).
+  `'use cache'` functions; dynamic routes need `generateStaticParams` (≥ 1 param). A request-time
+  `notFound()` answers 200 + `noindex` on the first request (soft 404, accepted in ADR-020).
 - URL search params hold discovery state (`q`, `kategoria`, `afer`); no global state library.
 
 ## Database rules

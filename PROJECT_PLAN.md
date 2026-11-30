@@ -1,7 +1,7 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 4 — Database & backend integration: stages 1–9 done on `feat/m4-database` (draft PR #5); stage 10 (staging project, Security Advisor) needs the owner. Milestone 3 gap PR #4 awaits merge** — see §19
-> Last updated: 2026-11-29
+> Status: **Milestone 4 — Database & backend integration: approved by the owner 2026-11-30** (finding A2 moved to Milestone 9). Milestone 5 starts only after explicit owner approval — see §19
+> Last updated: 2026-11-30
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
 ---
@@ -651,7 +651,7 @@ Each milestone ends with: checks run (lint, typecheck, tests, build), docs updat
 | 6   | **Business pages & submissions**         | Business page (SEO, JSON-LD, gallery, directions), submission form (multi-step, images, Turnstile, rate limit), report form                                                                                                                            | E2E submission + report flows; abuse controls verified                                                               |
 | 7   | **Admin dashboard**                      | Login + MFA, protected layout, CRUD, submission approval, reports queue, verification, stats, audit log                                                                                                                                                | E2E admin flows; RLS denies non-admin/no-MFA access                                                                  |
 | 8   | **Testing, security & production audit** | Coverage gaps closed, accessibility audit, performance budget, security audit, CSP hardening, backup/restore test, runbooks                                                                                                                            | All checks green; audit report with findings resolved or accepted                                                    |
-| 9   | **Launch & portfolio**                   | Production Supabase, domain, real data entry, monitoring, privacy/terms final, README, case study, screenshots                                                                                                                                         | Production live; launch checklist complete                                                                           |
+| 9   | **Launch & portfolio**                   | Production Supabase (incl. production-safe categories, M4 finding A2), domain, real data entry, monitoring, privacy/terms final, README, case study, screenshots                                                                                       | Production live; launch checklist complete                                                                           |
 
 ---
 
@@ -892,7 +892,8 @@ submission flows, gallery, Open Graph image, JSON-LD, sitemap/robots (M6); manua
 
 ## 19. Milestone 4 checklist
 
-Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved recommended scope.
+Branch `feat/m4-database`: PR #5 (stages 1–9) and PR #6 (advisor fixes, `vercel.json`, env check) merged; PR #7 docs.
+Owner-approved recommended scope.
 
 - [x] Stage 1 — local auth hardening (`supabase/config.jsonc`): sign-up off, password ≥ 12 with lower/upper
       letters and digits, secure password change, TOTP MFA on, local log collection off (verified on the running stack)
@@ -918,7 +919,21 @@ Branch `feat/m4-database` (draft PR #5, based on `fix/m3-gaps`). Owner-approved 
       all pages; Security Advisor 0/0/0; Performance Advisor 0 errors, 0 warnings (info: unused indexes only)
 - [x] Hosted staging Auth matches `config.jsonc`: sign-up off, password ≥ 12 with lower/upper letters and digits,
       secure password change on, TOTP enabled (leaked-password protection needs the Pro plan)
-- [ ] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
-      the new project (publishable key only); preview verified against staging
+- [x] **Owner:** Vercel **Preview** variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
+      the new project (publishable key only). `NEXT_PUBLIC_SUPABASE_URL` must be the origin only; `lib/env.ts` now
+      rejects a path (a pasted `/rest/v1` URL had failed the preview with PGRST125)
+- [x] Preview verified against staging 2026-11-30 (commit `b833af1`): home, offers (13), search `q=printim` (1),
+      category filter, map with markers, business page, unknown business → 404 (a cached repeat request; see the audit
+      finding on the first request); functions run in `fra1`
 - [x] Vercel Function Region `fra1`, pinned in `vercel.json` (`regions`) instead of the dashboard setting
-- [ ] Owner approval of Milestone 4
+- [x] Completion audit 2026-11-30 at `5f67dcc`: `db:reset` + pgTAP 149/149; type/seed drift none; `npm run check`
+      (85 unit tests); production-gate build clean (78 files); build; Playwright 102 passed / 78 skipped locally
+      (72 desktop-only responsive by design, 6 map tests without tile URL — 32/32 discovery with the CI placeholder);
+      `npm audit --omit=dev` 0 vulnerabilities; CI green on PR #6; ADR-023/024 added
+- [x] **Audit finding A1 (resolved 2026-11-30):** the first request for an unknown business/category slug answers
+      200 + `noindex` (soft 404) — documented Cache Components behaviour. Owner accepted the soft 404 (ADR-020
+      amended); E2E now checks a fresh slug for not-found + `noindex`, unmatched routes still for a real 404
+- [x] **Audit finding A2 → Milestone 9 (owner, 2026-11-30):** §6.3 step 10 plans production-safe categories
+      separate from demo data, but `supabase/seed.sql` mixes both. Before production data: split the seed or add a
+      categories migration (production is pushed without `--include-seed`, ADR-017/024)
+- [x] **Owner approved Milestone 4** (2026-11-30)
