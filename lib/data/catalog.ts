@@ -27,11 +27,28 @@ export type DealFilters = {
   readonly categorySlug?: string | undefined;
 };
 
-/** Upper bound for list and map queries; paging arrives with Milestone 5 discovery. */
+/** One page of list and map results (`search_deals` caps a call at 100 rows). */
 const MAX_RESULTS = 100;
+
+/**
+ * Nearby mode sorts in the browser (ADR-025), so it needs every match rather than the first page.
+ * Bounded so a runaway catalogue cannot produce an unbounded response.
+ */
+export const MAX_NEARBY_RESULTS = 1000;
 
 function today(): string {
   return toLocalIsoDate(new Date());
+}
+
+/** Every public match, fetched in pages of 100, up to `MAX_NEARBY_RESULTS`. */
+async function searchAllDeals(filters: DealFilters, isoToday: string): Promise<DealView[]> {
+  const all: DealView[] = [];
+  while (all.length < MAX_NEARBY_RESULTS) {
+    const page = await searchDeals({ ...filters, limit: MAX_RESULTS, skip: all.length }, isoToday);
+    all.push(...page);
+    if (page.length < MAX_RESULTS) break;
+  }
+  return all;
 }
 
 function readsAllowed(): boolean {
@@ -68,6 +85,15 @@ export async function getActiveDeals(filters: DealFilters = {}): Promise<DealVie
   return searchDeals({ ...filters, limit: MAX_RESULTS }, today());
 }
 
+/** Nearby mode (FR-5): every matching public offer, for distance sorting in the browser. */
+export async function getAllActiveDeals(filters: DealFilters = {}): Promise<DealView[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("deals");
+  if (!readsAllowed()) return [];
+  return searchAllDeals(filters, today());
+}
+
 export async function getLatestVerifiedDeals(limit: number): Promise<DealView[]> {
   "use cache";
   cacheLife("hours");
@@ -91,10 +117,14 @@ export async function getBusinessSlugs(): Promise<string[]> {
   return readsAllowed() ? listBusinessSlugs() : [];
 }
 
+/**
+ * Map markers and list. Every match is loaded (up to `MAX_NEARBY_RESULTS`): a business must not
+ * vanish from the map because its offers fell past the first page.
+ */
 export async function getMapBusinesses(filters: DealFilters = {}): Promise<BusinessView[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("businesses", "deals");
   if (!readsAllowed()) return [];
-  return groupDealsByBusiness(await searchDeals({ ...filters, limit: MAX_RESULTS }, today()));
+  return groupDealsByBusiness(await searchAllDeals(filters, today()));
 }

@@ -4,10 +4,12 @@ import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, PageHeader, Skeleton } from "@/components/ui/layout";
 import { DealGrid, DealGridSkeleton } from "@/components/deals/deal-list";
+import { NearbyDealGrid } from "@/components/deals/nearby-deal-grid";
 import { CategoryChips } from "@/components/search/category-chips";
 import { LiveSearchBox } from "@/components/search/live-search-box";
+import { NearbyToggle } from "@/components/search/nearby-toggle";
 import { SearchBar } from "@/components/search/search-bar";
-import { getActiveDeals, getCategories } from "@/lib/data/catalog";
+import { getActiveDeals, getAllActiveDeals, getCategories } from "@/lib/data/catalog";
 import { parseDiscoveryParams, routes } from "@/lib/routes";
 import { sq } from "@/lib/i18n/sq";
 
@@ -35,12 +37,14 @@ export default function DealsPage({ searchParams }: PageProps<"/ofertat">) {
 }
 
 async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searchParams">) {
-  const { q, kategoria } = parseDiscoveryParams(await searchParams);
+  const { q, kategoria, afer } = parseDiscoveryParams(await searchParams);
+  const filters = { query: q, categorySlug: kategoria };
   const [categories, deals] = await Promise.all([
     getCategories(),
-    getActiveDeals({ query: q, categorySlug: kategoria }),
+    // Nearby mode sorts in the browser, so it needs every match (ADR-025).
+    afer ? getAllActiveDeals(filters) : getActiveDeals(filters),
   ]);
-  const filtered = Boolean(q || kategoria);
+  const filtered = Boolean(q || kategoria || afer);
 
   return (
     <div className="space-y-6">
@@ -49,13 +53,21 @@ async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searc
         activeSlug={kategoria}
         pathname={routes.deals}
         query={q}
+        nearby={afer}
       />
-      <p aria-live="polite" className="text-sm text-zinc-600">
-        {q ? `${sq.deals.resultsFor(q)} · ` : ""}
-        {sq.deals.count(deals.length)}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p aria-live="polite" className="text-sm text-zinc-600">
+          {q ? `${sq.deals.resultsFor(q)} · ` : ""}
+          {sq.deals.count(deals.length)}
+        </p>
+        <NearbyToggle pathname={routes.deals} query={q} kategoria={kategoria} active={afer} />
+      </div>
       {deals.length > 0 ? (
-        <DealGrid deals={deals} />
+        afer ? (
+          <NearbyDealGrid deals={deals} />
+        ) : (
+          <DealGrid deals={deals} />
+        )
       ) : (
         <EmptyState
           title={sq.deals.emptyTitle}
@@ -80,6 +92,10 @@ function DiscoverySkeleton() {
         {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-11 w-24 rounded-full" />
         ))}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-11 w-32 rounded-full" />
       </div>
       <DealGridSkeleton />
     </div>

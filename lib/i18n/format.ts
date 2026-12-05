@@ -30,6 +30,19 @@ export function formatEuro(amount: number): string {
   return `${formatNumber(amount, digits)}${NBSP}€`;
 }
 
+/**
+ * FR-5 distance label: "350 m" (10 m steps) below 1 km, "1,2 km" below 10 km, "12 km" beyond.
+ * Rounding happens first, so 996 m reads "1,0 km", not "1 000 m".
+ */
+export function formatDistance(meters: number): string {
+  const rounded = Math.max(10, Math.round(meters / 10) * 10);
+  if (rounded < 1000) return `${rounded}${NBSP}m`;
+  const kilometres = meters / 1000;
+  return kilometres < 9.95
+    ? `${formatNumber(kilometres, 1)}${NBSP}km`
+    : `${formatNumber(Math.round(kilometres), 0)}${NBSP}km`;
+}
+
 /** Short badge text for a discount, e.g. "-20%", "-2 €", "4,50 €", "Falas". */
 export function formatDiscount(type: DiscountType, value: number | null): string {
   switch (type) {

@@ -4,32 +4,33 @@ Format: context → decision → consequences. Status: **Proposed** (awaiting ow
 **Accepted**, **Rejected**, **Superseded by ADR-xxx**. Never delete an ADR; supersede it.
 Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 
-| ADR | Title                                                                     | Status                                        |
-| --- | ------------------------------------------------------------------------- | --------------------------------------------- |
-| 001 | Next.js App Router, Server Components and Server Actions                  | Accepted (owner-specified stack)              |
-| 002 | Supabase as the only backend; no ORM                                      | Accepted (owner-specified stack)              |
-| 003 | Leaflet with a keyed OSM-based raster tile provider                       | Accepted 2026-11-28 (D-02)                    |
-| 004 | Public writes go through Server Actions; `anon` has no write access       | Accepted 2026-11-28 (D-04)                    |
-| 005 | Image upload pipeline                                                     | Accepted 2026-11-28                           |
-| 006 | Invite-only admins with mandatory TOTP MFA enforced in RLS                | Accepted 2026-11-28 (D-06)                    |
-| 007 | Plain lat/lng columns; PostGIS deferred                                   | Accepted 2026-11-28                           |
-| 008 | Expiry derived from dates in Europe/Belgrade, not stored as status        | Accepted 2026-11-28                           |
-| 009 | Search with `unaccent` + `pg_trgm`                                        | Accepted 2026-11-28                           |
-| 010 | Submissions as versioned JSONB payload + atomic approval function         | Accepted 2026-11-28                           |
-| 011 | Anti-abuse: Turnstile, honeypot, IP-hash rate limiting on existing tables | Accepted 2026-11-28 (D-03)                    |
-| 012 | Single-locale Albanian string dictionary, no i18n framework               | Accepted 2026-11-28 (D-08)                    |
-| 013 | Trigger-based audit log                                                   | Accepted 2026-11-28 (D-07)                    |
-| 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                    |
-| 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)           |
-| 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default)   |
-| 017 | Demo data only locally and on previews; production stays "coming soon"    | Accepted 2026-11-29 (owner, M3)               |
-| 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)           |
-| 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)           |
-| 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Amended 2026-11-30 (owner: soft 404 accepted) |
-| 021 | Public GitHub repository during development (deviates from D-14)          | Accepted 2026-11-29 (owner)                   |
-| 022 | E2E map coverage with a placeholder tile server                           | Accepted 2026-11-29 (M3, technical)           |
-| 023 | RLS helper functions live in a non-exposed `private` schema               | Accepted 2026-11-29 (M4, Security Advisor)    |
-| 024 | Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`     | Accepted 2026-11-30 (owner, M4)               |
+| ADR | Title                                                                     | Status                                                      |
+| --- | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 001 | Next.js App Router, Server Components and Server Actions                  | Accepted (owner-specified stack)                            |
+| 002 | Supabase as the only backend; no ORM                                      | Accepted (owner-specified stack)                            |
+| 003 | Leaflet with a keyed OSM-based raster tile provider                       | Accepted 2026-11-28 (D-02)                                  |
+| 004 | Public writes go through Server Actions; `anon` has no write access       | Accepted 2026-11-28 (D-04)                                  |
+| 005 | Image upload pipeline                                                     | Accepted 2026-11-28                                         |
+| 006 | Invite-only admins with mandatory TOTP MFA enforced in RLS                | Accepted 2026-11-28 (D-06)                                  |
+| 007 | Plain lat/lng columns; PostGIS deferred                                   | Accepted 2026-11-28; `nearby_deals()` superseded by ADR-025 |
+| 008 | Expiry derived from dates in Europe/Belgrade, not stored as status        | Accepted 2026-11-28                                         |
+| 009 | Search with `unaccent` + `pg_trgm`                                        | Accepted 2026-11-28                                         |
+| 010 | Submissions as versioned JSONB payload + atomic approval function         | Accepted 2026-11-28                                         |
+| 011 | Anti-abuse: Turnstile, honeypot, IP-hash rate limiting on existing tables | Accepted 2026-11-28 (D-03)                                  |
+| 012 | Single-locale Albanian string dictionary, no i18n framework               | Accepted 2026-11-28 (D-08)                                  |
+| 013 | Trigger-based audit log                                                   | Accepted 2026-11-28 (D-07)                                  |
+| 014 | Three environments: local (Docker), staging, production                   | Accepted 2026-11-28 (D-05)                                  |
+| 015 | Vitest on Vite 7 with rollup WASM build                                   | Accepted 2026-11-28 (M2, technical)                         |
+| 016 | Next.js Cache Components enabled                                          | Accepted 2026-11-28 (M2, framework default)                 |
+| 017 | Demo data only locally and on previews; production stays "coming soon"    | Accepted 2026-11-29 (owner, M3)                             |
+| 018 | Albanian formatting without runtime `sq` locale data                      | Accepted 2026-11-29 (M3, technical)                         |
+| 019 | No `upgrade-insecure-requests` in the CSP                                 | Accepted 2026-11-29 (M3, technical)                         |
+| 020 | Dynamic public routes may block (`instant = false`) for real 404s         | Amended 2026-11-30 (owner: soft 404 accepted)               |
+| 021 | Public GitHub repository during development (deviates from D-14)          | Accepted 2026-11-29 (owner)                                 |
+| 022 | E2E map coverage with a placeholder tile server                           | Accepted 2026-11-29 (M3, technical)                         |
+| 023 | RLS helper functions live in a non-exposed `private` schema               | Accepted 2026-11-29 (M4, Security Advisor)                  |
+| 024 | Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`     | Accepted 2026-11-30 (owner, M4)                             |
+| 025 | Nearby sorting in the browser; location never leaves the device           | Accepted 2026-12-05 (owner, M5)                             |
 
 ---
 
@@ -104,6 +105,8 @@ grants nothing. App layer re-checks in `requireAdmin()`.
 box prefilter on an index plus haversine distance.
 **Alternatives.** PostGIS `geography` + GIST — better at scale, more complexity.
 **Consequences.** Simple and fast enough; migration to PostGIS later is additive (generated column).
+**Update 2026-12-05.** The `nearby_deals()` part is superseded by ADR-025: distances are computed
+in the browser, so no SQL nearby function exists. The column choice stands.
 
 ## ADR-008 — Expiry derived from dates in Europe/Belgrade
 
@@ -288,3 +291,23 @@ pinned to `fra1` in `vercel.json` (`regions`), which applies to every deployment
 **Consequences.** Staging matches local migration history exactly and is next to the functions.
 Production (M9) follows the same path, without `--include-seed` (ADR-017). `vercel.json` must be
 kept in sync if the database ever moves region.
+
+## ADR-025 — Nearby sorting in the browser; location never leaves the device
+
+**Context.** FR-5 ("Afër meje") planned a SQL `nearby_deals()` that receives rounded coordinates
+(ADR-007, PROJECT_PLAN §6.2). Sending a position to the server, even rounded, is personal data
+under Kosovo's Law No. 06/L-082, and per-position queries cannot be cached. The catalogue is one
+city: hundreds of offers, a few hundred kilobytes at most.
+**Decision.** Owner decision 2026-12-05 (M5 plan): the browser asks for the position only on a
+user action ("Afër meje" or "Përdor vendndodhjen time"), keeps it in memory for the tab
+(`lib/geo/location.ts`, never in storage, a URL or a request) and sorts the already-loaded public
+offers by haversine distance. The URL holds only `afer=1`. Opening such a link never prompts: the
+position is fetched silently only if the visitor already granted permission. In nearby mode the
+list loads every match (pages of 100, capped at 1 000); the map always does, so no business drops
+off the map. Denied or unavailable location sorts from the Prishtinë centre with an Albanian
+message (FR-5 fallback).
+**Alternatives.** `nearby_deals(lat, lng)` RPC with rounded coordinates (server sees an
+approximate position; uncacheable). PostGIS (ADR-007, not needed at this size).
+**Consequences.** No location reaches the server or logs, and nearby pages stay cached. The cap
+must be revisited if the catalogue approaches 1 000 offers (then: bounding-box RPC without storing
+the position). Without JavaScript nearby mode shows the normal order.

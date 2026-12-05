@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { List, Map as MapIcon, MapPin, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { BusinessView } from "@/types/domain";
 import type { TileConfig } from "@/lib/map/tiles";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { EmptyState } from "@/components/ui/layout";
 import { MapLoader } from "@/components/map/map-loader";
-import { formatDiscount } from "@/lib/i18n/format";
+import { NearbyStatus } from "@/components/search/nearby-status";
+import { useNearbyOrigin } from "@/hooks/use-nearby-origin";
+import { sortByDistance } from "@/lib/geo";
+import { formatDiscount, formatDistance } from "@/lib/i18n/format";
 import { businessPath } from "@/lib/routes";
 import { sq } from "@/lib/i18n/sq";
 import { cn } from "@/lib/utils/cn";
@@ -17,6 +20,8 @@ import { cn } from "@/lib/utils/cn";
 type MapExplorerProps = {
   readonly businesses: readonly BusinessView[];
   readonly tiles: TileConfig | null;
+  /** Nearby mode (`afer=1`): the list is sorted by distance in the browser (ADR-025). */
+  readonly nearby?: boolean;
 };
 
 type View = "map" | "list";
@@ -25,7 +30,22 @@ type View = "map" | "list";
  * FR-1/FR-2: map and list side by side on desktop; a "Harta / Lista" toggle on mobile.
  * The list is the accessible alternative to the map and always contains every business.
  */
-export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
+export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: MapExplorerProps) {
+  const { location, origin } = useNearbyOrigin(nearby);
+  const point = origin?.point;
+  const source = origin?.source;
+  const { businesses, labels } = useMemo(() => {
+    if (!point) return { businesses: unsorted, labels: undefined };
+    const sorted = sortByDistance(unsorted, point, (business) => business);
+    const label = source === "you" ? sq.nearby.distanceFromYou : sq.nearby.distanceFromCentre;
+    return {
+      businesses: sorted.map(({ item }) => item),
+      labels: new Map(
+        sorted.map(({ item, distance }) => [item.id, label(formatDistance(distance))]),
+      ),
+    };
+  }, [unsorted, point, source]);
+
   const [view, setView] = useState<View>("map");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = businesses.find((b) => b.id === selectedId) ?? null;
@@ -63,6 +83,8 @@ export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
         ))}
       </div>
 
+      {nearby && businesses.length > 0 ? <NearbyStatus location={location} /> : null}
+
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <section
           aria-label={sq.map.listLabel}
@@ -83,7 +105,7 @@ export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
                     business.id === selectedId ? "border-zinc-900" : "border-zinc-200",
                   )}
                 >
-                  <BusinessSummary business={business} />
+                  <BusinessSummary business={business} distanceLabel={labels?.get(business.id)} />
                   <button
                     type="button"
                     onClick={() => showOnMap(business.id)}
@@ -117,7 +139,7 @@ export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
             {selected ? (
               <div className="pointer-events-auto rounded-card border border-zinc-200 bg-white p-4 shadow-lg">
                 <div className="flex items-start justify-between gap-2">
-                  <BusinessSummary business={selected} />
+                  <BusinessSummary business={selected} distanceLabel={labels?.get(selected.id)} />
                   <button
                     type="button"
                     onClick={() => setSelectedId(null)}
@@ -136,13 +158,22 @@ export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
   );
 }
 
-function BusinessSummary({ business }: { readonly business: BusinessView }) {
+function BusinessSummary({
+  business,
+  distanceLabel,
+}: {
+  readonly business: BusinessView;
+  readonly distanceLabel?: string | undefined;
+}) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <p className="flex items-center gap-1.5 text-xs text-zinc-600">
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-600">
         <CategoryIcon icon={business.category.icon} className="size-3.5" />
         {business.category.name}
         {business.neighborhood ? ` · ${business.neighborhood}` : ""}
+        {distanceLabel ? (
+          <span className="font-medium text-zinc-900 tabular-nums">· {distanceLabel}</span>
+        ) : null}
       </p>
       <h2 className="text-sm font-semibold text-zinc-900">
         <Link href={businessPath(business.slug)} className="hover:underline">

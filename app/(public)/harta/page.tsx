@@ -5,6 +5,7 @@ import { Container, PageHeader, Skeleton } from "@/components/ui/layout";
 import { MapExplorer } from "@/components/map/map-explorer";
 import { CategoryChips } from "@/components/search/category-chips";
 import { LiveSearchBox } from "@/components/search/live-search-box";
+import { NearbyToggle } from "@/components/search/nearby-toggle";
 import { SearchBar } from "@/components/search/search-bar";
 import { getCategories, getMapBusinesses } from "@/lib/data/catalog";
 import { getTileConfig } from "@/lib/map/tiles";
@@ -31,7 +32,7 @@ export default function MapPage({ searchParams }: PageProps<"/harta">) {
 }
 
 async function MapContent({ searchParams }: Pick<PageProps<"/harta">, "searchParams">) {
-  const { q, kategoria } = parseDiscoveryParams(await searchParams);
+  const { q, kategoria, afer } = parseDiscoveryParams(await searchParams);
   const [categories, businesses] = await Promise.all([
     getCategories(),
     getMapBusinesses({ query: q, categorySlug: kategoria }),
@@ -43,8 +44,10 @@ async function MapContent({ searchParams }: Pick<PageProps<"/harta">, "searchPar
         activeSlug={kategoria}
         pathname={routes.map}
         query={q}
+        nearby={afer}
       />
-      <MapExplorer businesses={businesses} tiles={getTileConfig()} />
+      <NearbyToggle pathname={routes.map} query={q} kategoria={kategoria} active={afer} />
+      <MapExplorer businesses={businesses} tiles={getTileConfig()} nearby={afer} />
     </div>
   );
 }

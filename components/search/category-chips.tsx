@@ -12,6 +12,8 @@ type CategoryChipsProps = {
   /** Page the chips filter (`/ofertat` or `/harta`); the search query is preserved. */
   readonly pathname: string;
   readonly query?: string | undefined;
+  /** Nearby mode (`afer=1`) is kept when switching category. */
+  readonly nearby?: boolean | undefined;
 };
 
 const chip =
@@ -19,7 +21,13 @@ const chip =
   "transition-colors duration-150";
 
 /** FR-4 category filter as links (`?kategoria=`), so it works without JavaScript. */
-export function CategoryChips({ categories, activeSlug, pathname, query }: CategoryChipsProps) {
+export function CategoryChips({
+  categories,
+  activeSlug,
+  pathname,
+  query,
+  nearby,
+}: CategoryChipsProps) {
   const items = [
     { slug: undefined, name: sq.categories.all, icon: null },
     ...categories.map((c) => ({ slug: c.slug, name: c.name, icon: c.icon })),
@@ -32,7 +40,7 @@ export function CategoryChips({ categories, activeSlug, pathname, query }: Categ
           return (
             <li key={item.slug ?? "all"}>
               <Link
-                href={discoveryHref(pathname, { q: query, kategoria: item.slug })}
+                href={discoveryHref(pathname, { q: query, kategoria: item.slug, afer: nearby })}
                 aria-current={active ? "page" : undefined}
                 scroll={false}
                 className={cn(

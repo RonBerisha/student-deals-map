@@ -149,6 +149,20 @@ export const sq = {
     markerLabel: (name: string, offers: number) =>
       `${name}, ${offers === 1 ? "1 ofertë" : `${offers} oferta`}`,
   },
+  nearby: {
+    toggle: "Afër meje",
+    prompt: "Lejo vendndodhjen që t’i renditim ofertat sipas largësisë.",
+    privacy: "Vendndodhja jote mbetet në pajisjen tënde: nuk ruhet dhe nuk na dërgohet.",
+    useLocation: "Përdor vendndodhjen time",
+    locating: "Po gjejmë vendndodhjen tënde…",
+    sortedFromYou: "Të renditura sipas largësisë nga vendndodhja jote.",
+    denied:
+      "Nuk e lejove vendndodhjen, prandaj po i rendisim nga qendra e Prishtinës. Mund ta lejosh te cilësimet e shfletuesit.",
+    unavailable: "Nuk e gjetëm vendndodhjen tënde, prandaj po i rendisim nga qendra e Prishtinës.",
+    retry: "Provo përsëri",
+    distanceFromYou: (distance: string) => `${distance} larg`,
+    distanceFromCentre: (distance: string) => `${distance} nga qendra`,
+  },
   category: {
     lead: (name: string) => `Oferta për studentë në kategorinë ${name}.`,
   },

@@ -2,7 +2,7 @@
 
 import { LoaderCircle, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 
 import { discoveryHref, parseDiscoveryParams } from "@/lib/routes";
 import { sq } from "@/lib/i18n/sq";
@@ -28,16 +28,22 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
   const current = parseDiscoveryParams(Object.fromEntries(searchParams.entries()));
   const urlQuery = current.q ?? "";
 
-  const [value, setValue] = useState(urlQuery);
-  const [syncedQuery, setSyncedQuery] = useState(urlQuery);
   const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The query this box last put in the URL; any other URL query came from outside.
+  const lastSent = useRef(urlQuery);
 
-  // The URL changed from outside (Back/Forward, a chip, "clear filters"): show its query.
-  if (urlQuery !== syncedQuery) {
-    setSyncedQuery(urlQuery);
-    if (urlQuery !== value.trim()) setValue(urlQuery);
-  }
+  // The input is uncontrolled, so text typed before hydration survives it. When the URL changes
+  // from outside (Back/Forward, a chip, "clear filters"), show its query. A response to our own
+  // navigation must not overwrite what the visitor typed since.
+  useEffect(() => {
+    if (urlQuery === lastSent.current) return;
+    lastSent.current = urlQuery;
+    if (inputRef.current && inputRef.current.value.trim() !== urlQuery) {
+      inputRef.current.value = urlQuery;
+    }
+  }, [urlQuery]);
 
   useEffect(
     () => () => {
@@ -48,9 +54,11 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
 
   const navigate = (query: string) => {
     if (timer.current) clearTimeout(timer.current);
-    if (query.trim() === urlQuery) return;
+    const trimmed = query.trim();
+    if (trimmed === urlQuery) return;
+    lastSent.current = trimmed;
     const href = discoveryHref(pathname, {
-      q: query,
+      q: trimmed,
       kategoria: current.kategoria,
       afer: current.afer,
     });
@@ -58,7 +66,6 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
   };
 
   const onChange = (next: string) => {
-    setValue(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => navigate(next), SEARCH_DEBOUNCE_MS);
   };
@@ -70,7 +77,7 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
       method="get"
       onSubmit={(event) => {
         event.preventDefault();
-        navigate(value);
+        navigate(inputRef.current?.value ?? "");
       }}
       className={cn("flex gap-2", className)}
     >
@@ -93,7 +100,8 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
           id="search-q"
           name="q"
           type="search"
-          value={value}
+          ref={inputRef}
+          defaultValue={urlQuery}
           onChange={(event) => onChange(event.target.value)}
           placeholder={sq.search.placeholder}
           maxLength={100}

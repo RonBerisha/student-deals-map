@@ -45,6 +45,8 @@ export type SearchOptions = {
   readonly query?: string | undefined;
   readonly categorySlug?: string | undefined;
   readonly limit?: number;
+  /** Rows to skip (paging); `search_deals` returns at most 100 rows per call. */
+  readonly skip?: number;
 };
 
 /** Public deals via `search_deals()` (RLS + explicit public filter in SQL). */
@@ -53,6 +55,7 @@ export async function searchDeals(options: SearchOptions, today: string): Promis
     q: options.query ?? "",
     category: options.categorySlug ?? undefined,
     max_results: options.limit ?? 100,
+    skip: options.skip ?? 0,
   });
   if (error) throw new CatalogQueryError("searchDeals", error.code, status);
   return searchDealRowSchema

@@ -113,9 +113,9 @@ last verified_. Trust is the product; the map is the interface.
 - **FR-4 Category filter** — Chips for active categories (`?kategoria=`); combinable with search
   and nearby.
 - **FR-5 Nearby** — "Afër meje" asks for browser geolocation **only on user action**; results
-  sorted by distance with distance labels. Location is used in the browser and passed to the
-  query as rounded coordinates; it is **never stored**. Denied/unavailable → graceful message and
-  Prishtinë-centre fallback.
+  sorted by distance with distance labels. Location is used **only in the browser** to sort the
+  loaded public offers (ADR-025, owner 2026-12-05); it is **never sent to the server or stored**.
+  Denied/unavailable → graceful message and Prishtinë-centre fallback.
 - **FR-6 Business page** — `/bizneset/[slug]`: name, category, description, address, mini-map,
   opening hours, contact links, image gallery, all active offers, "Udhëzime" (directions)
   button, "Raporto" (report) action per offer. Server-rendered with metadata, Open Graph and
@@ -425,8 +425,8 @@ except the append-only `audit_log` (`created_at` only).
   denormalised columns for listing/search. Approval converts it to normalised rows in one
   transaction via `approve_submission()`.
 - **Coordinates** as `double precision` with range CHECKs + app-level Prishtinë bounds.
-  Nearby search uses a SQL function (haversine + bounding-box prefilter); PostGIS deferred
-  until data volume justifies it (ADR-007).
+  Nearby sorting happens in the browser (ADR-025, supersedes the planned SQL nearby function);
+  PostGIS deferred until data volume justifies it (ADR-007).
 - **Search**: `unaccent` + `pg_trgm` GIN index on a normalised name (Postgres has no Albanian
   full-text dictionary).
 - **Slugs**: unique, lower-case ASCII, generated with Albanian transliteration, editable by admins.
@@ -440,7 +440,8 @@ except the append-only `audit_log` (`created_at` only).
 5. `submissions`, `reports`.
 6. `audit_log` + triggers (if D-07 approved).
 7. RLS enablement + policies + column grants for every table.
-8. SQL functions: `search_deals` (M4). Owner decision 2026-11-29: `nearby_deals` moves to M5,
+8. SQL functions: `search_deals` (M4). Owner decision 2026-11-29: `nearby_deals` moves to M5
+   (2026-12-05: replaced by browser-side sorting, ADR-025),
    `approve_submission` and `admin_dashboard_stats` to M7 — each is built with the UI that uses it.
 9. Storage buckets + storage policies.
 10. `seed.sql` — categories (production-safe) and realistic demo data (local/staging only).
@@ -464,7 +465,7 @@ except the append-only `audit_log` (`created_at` only).
 | CSRF                                                  | Cross-site form posts                             | Server Actions' built-in origin checks; `SameSite=Lax` auth cookies; mutations only via POST                                                                                 |
 | Clickjacking                                          | Framing the admin                                 | `frame-ancestors 'none'` / `X-Frame-Options: DENY`                                                                                                                           |
 | SQL injection                                         | RPC parameters                                    | Parameterised Supabase client calls; SQL functions with typed params, `set search_path = ''`                                                                                 |
-| Privacy breach                                        | Location, IPs, contact data                       | Geolocation never sent to server beyond rounded query coords and never stored; IPs → HMAC-SHA256 with secret salt; retention purge job; admin-only access                    |
+| Privacy breach                                        | Location, IPs, contact data                       | Geolocation never sent to the server and never stored (ADR-025); IPs → HMAC-SHA256 with secret salt; retention purge job; admin-only access                                  |
 | Supply chain                                          | Malicious npm packages                            | Minimal dependencies, lockfile committed, `npm audit` + Dependabot, review new deps in PRs                                                                                   |
 
 ### 7.2 Authentication & authorisation
