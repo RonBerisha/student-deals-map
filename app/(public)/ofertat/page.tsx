@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, PageHeader, Skeleton } from "@/components/ui/layout";
 import { DealGrid, DealGridSkeleton } from "@/components/deals/deal-list";
 import { CategoryChips } from "@/components/search/category-chips";
+import { LiveSearchBox } from "@/components/search/live-search-box";
 import { SearchBar } from "@/components/search/search-bar";
 import { getActiveDeals, getCategories } from "@/lib/data/catalog";
 import { parseDiscoveryParams, routes } from "@/lib/routes";
@@ -15,11 +16,17 @@ export const metadata: Metadata = {
   description: sq.deals.lead,
 };
 
-/** FR-2 list view. The static shell renders immediately; filtered results stream in. */
+/**
+ * FR-2 list view. The static shell renders immediately; filtered results stream in. The search
+ * box sits outside the results boundary, so typing never loses focus while results update.
+ */
 export default function DealsPage({ searchParams }: PageProps<"/ofertat">) {
   return (
     <Container className="space-y-6 py-8">
       <PageHeader title={sq.deals.title} lead={sq.deals.lead} />
+      <Suspense fallback={<SearchBar action={routes.deals} className="max-w-2xl" />}>
+        <LiveSearchBox className="max-w-2xl" />
+      </Suspense>
       <Suspense fallback={<DiscoverySkeleton />}>
         <DealsResults searchParams={searchParams} />
       </Suspense>
@@ -37,15 +44,12 @@ async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searc
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4">
-        <SearchBar defaultQuery={q} categorySlug={kategoria} className="max-w-2xl" />
-        <CategoryChips
-          categories={categories}
-          activeSlug={kategoria}
-          pathname={routes.deals}
-          query={q}
-        />
-      </div>
+      <CategoryChips
+        categories={categories}
+        activeSlug={kategoria}
+        pathname={routes.deals}
+        query={q}
+      />
       <p aria-live="polite" className="text-sm text-zinc-600">
         {q ? `${sq.deals.resultsFor(q)} · ` : ""}
         {sq.deals.count(deals.length)}
@@ -72,7 +76,6 @@ async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searc
 function DiscoverySkeleton() {
   return (
     <div className="space-y-6">
-      <Skeleton className="h-11 max-w-2xl" />
       <div className="flex gap-2">
         {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-11 w-24 rounded-full" />

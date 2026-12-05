@@ -72,7 +72,7 @@ export function MapExplorer({ businesses, tiles }: MapExplorerProps) {
           )}
         >
           {businesses.length === 0 ? (
-            <EmptyState title={sq.map.emptyTitle} />
+            <EmptyState title={sq.map.emptyTitle} text={sq.map.emptyText} />
           ) : (
             <ul className="space-y-2">
               {businesses.map((business) => (

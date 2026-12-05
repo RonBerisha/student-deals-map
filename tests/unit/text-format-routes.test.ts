@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { matchesSearch, normalizeForSearch, slugify } from "@/lib/utils/text";
 import { formatDate, formatDiscount, formatEuro, formatNumber, telHref } from "@/lib/i18n/format";
-import { businessPath, discoveryHref, parseDiscoveryParams } from "@/lib/routes";
+import { MAX_PAGE, businessPath, discoveryHref, parseDiscoveryParams } from "@/lib/routes";
 import { googleMapsDirectionsUrl, isWithinPrishtina, PRISHTINA_CENTER } from "@/lib/geo";
 
 describe("search normalisation (S-03)", () => {
@@ -72,11 +72,30 @@ describe("routes and URL state", () => {
     expect(parseDiscoveryParams({ q: ["kafe", "x"], kategoria: "Kafene" })).toEqual({
       q: "kafe",
       kategoria: "kafene",
+      afer: false,
+      faqe: 1,
     });
     expect(parseDiscoveryParams({ q: "a".repeat(300) }).q).toHaveLength(100);
     expect(parseDiscoveryParams({ kategoria: "<script>" }).kategoria).toBeUndefined();
     expect(parseDiscoveryParams({ kategoria: "../etc" }).kategoria).toBeUndefined();
     expect(parseDiscoveryParams({ q: "   " }).q).toBeUndefined();
+  });
+
+  it("parses nearby mode and the page number", () => {
+    expect(parseDiscoveryParams({ afer: "1" }).afer).toBe(true);
+    expect(parseDiscoveryParams({ afer: "true" }).afer).toBe(false);
+    expect(parseDiscoveryParams({ faqe: "3" }).faqe).toBe(3);
+    for (const bad of ["0", "-2", "abc", ""]) {
+      expect(parseDiscoveryParams({ faqe: bad }).faqe).toBe(1);
+    }
+    expect(parseDiscoveryParams({ faqe: "99999" }).faqe).toBe(MAX_PAGE);
+  });
+
+  it("writes nearby mode and pages > 1 only", () => {
+    expect(discoveryHref("/ofertat", { kategoria: "kafene", afer: true, faqe: 2 })).toBe(
+      "/ofertat?kategoria=kafene&afer=1&faqe=2",
+    );
+    expect(discoveryHref("/harta", { afer: false, faqe: 1 })).toBe("/harta");
   });
 });
 

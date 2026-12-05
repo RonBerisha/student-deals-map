@@ -144,7 +144,8 @@ export const sq = {
     closePreview: "Mbyll",
     showOnMap: "Shfaq në hartë",
     listLabel: "Bizneset me oferta",
-    emptyTitle: "Asnjë biznes në këtë kategori",
+    emptyTitle: "Nuk u gjet asnjë biznes",
+    emptyText: "Provo një fjalë tjetër kërkimi ose zgjidh një kategori tjetër.",
     markerLabel: (name: string, offers: number) =>
       `${name}, ${offers === 1 ? "1 ofertë" : `${offers} oferta`}`,
   },

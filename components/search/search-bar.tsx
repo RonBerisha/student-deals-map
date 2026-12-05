@@ -8,16 +8,23 @@ type SearchBarProps = {
   readonly defaultQuery?: string | undefined;
   /** Keeps the active category when searching. */
   readonly categorySlug?: string | undefined;
+  /** Results page the form submits to (default `/ofertat`). */
+  readonly action?: string;
   readonly className?: string;
 };
 
 /**
- * FR-3 search box. A plain GET form to `/ofertat?q=…` works without JavaScript and keeps the
- * state in the URL; Milestone 5 adds debounced as-you-type search on top.
+ * FR-3 search box as a plain GET form (works without JavaScript): the home page entry point and
+ * the server-rendered fallback of `LiveSearchBox`, which adds search-as-you-type on results pages.
  */
-export function SearchBar({ defaultQuery, categorySlug, className }: SearchBarProps) {
+export function SearchBar({
+  defaultQuery,
+  categorySlug,
+  action = routes.deals,
+  className,
+}: SearchBarProps) {
   return (
-    <form role="search" action={routes.deals} method="get" className={cn("flex gap-2", className)}>
+    <form role="search" action={action} method="get" className={cn("flex gap-2", className)}>
       <label htmlFor="search-q" className="sr-only">
         {sq.search.label}
       </label>
