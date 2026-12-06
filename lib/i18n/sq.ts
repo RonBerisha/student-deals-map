@@ -146,6 +146,10 @@ export const sq = {
     listLabel: "Bizneset me oferta",
     emptyTitle: "Nuk u gjet asnjë biznes",
     emptyText: "Provo një fjalë tjetër kërkimi ose zgjidh një kategori tjetër.",
+    clusterLabel: (businesses: number) => `${businesses} biznese. Zmadho për t’i parë.`,
+    userLocation: "Vendndodhja jote",
+    viewBusiness: "Shiko biznesin",
+    previewLabel: (name: string) => `Parapamja: ${name}`,
     markerLabel: (name: string, offers: number) =>
       `${name}, ${offers === 1 ? "1 ofertë" : `${offers} oferta`}`,
   },

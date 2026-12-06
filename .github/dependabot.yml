@@ -10,6 +10,7 @@ updates:
     # - vite: Vite 8 needs native binaries blocked by Smart App Control (ADR-015)
     # - @types/node: must match the Node major in .nvmrc / engines (24)
     # - typescript: typescript-eslint supports TypeScript < 6.1 only
+    # - leaflet.markercluster: 2.x targets Leaflet 2; stays on 1.5 with Leaflet 1.9 (ADR-026)
     ignore:
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
@@ -18,6 +19,8 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: leaflet.markercluster
         update-types: ["version-update:semver-major"]
     groups:
       dev-tooling:

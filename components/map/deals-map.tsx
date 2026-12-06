@@ -3,14 +3,20 @@
 import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 
 import type { BusinessView } from "@/types/domain";
 import type { TileConfig } from "@/lib/map/tiles";
-import { PRISHTINA_CENTER } from "@/lib/geo";
+import { PRISHTINA_CENTER, type GeoPoint } from "@/lib/geo";
 import { sq } from "@/lib/i18n/sq";
-import { markerHtml, markerSize } from "@/components/map/marker-style";
+import { MarkerClusterGroup } from "@/components/map/marker-cluster-group";
+import {
+  USER_LOCATION_SIZE,
+  markerHtml,
+  markerSize,
+  userLocationHtml,
+} from "@/components/map/marker-style";
 
 export type DealsMapProps = {
   readonly businesses: readonly BusinessView[];
@@ -20,7 +26,15 @@ export type DealsMapProps = {
   /** Center on this business instead of Prishtinë (business page mini-map). */
   readonly focus?: { readonly latitude: number; readonly longitude: number } | null;
   readonly zoom?: number;
+  /** Discovery map: cluster markers and fit the view to the results. */
+  readonly discovery?: boolean;
+  /** Nearby mode: the visitor's position, drawn as a dot. It never leaves the browser (ADR-025). */
+  readonly userLocation?: GeoPoint | null;
 };
+
+/** Businesses that frame the view around the visitor in nearby mode (list is sorted by distance). */
+const NEARBY_FIT_COUNT = 5;
+const FIT_MAX_ZOOM = 16;
 
 function icon(business: BusinessView, selected: boolean): L.DivIcon {
   const size = markerSize(selected);
@@ -32,23 +46,112 @@ function icon(business: BusinessView, selected: boolean): L.DivIcon {
   });
 }
 
+const userIcon = L.divIcon({
+  className: "deal-marker",
+  html: userLocationHtml(),
+  iconSize: [USER_LOCATION_SIZE, USER_LOCATION_SIZE],
+  iconAnchor: [USER_LOCATION_SIZE / 2, USER_LOCATION_SIZE / 2],
+});
+
 /** `prefers-reduced-motion` (§9): map panning and zoom then jump instead of animating. */
 function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Pans to the selected business when it is chosen from the list. */
-function PanToSelected({
-  target,
+/** Pans to a marker, zooming its cluster open first when it is hidden inside one. */
+function reveal(
+  map: L.Map,
+  marker: L.Marker | undefined,
+  group: L.MarkerClusterGroup | null,
+  animate: boolean,
+): void {
+  if (!marker) return;
+  if (group?.hasLayer(marker)) {
+    group.zoomToShowLayer(marker, () => map.panTo(marker.getLatLng(), { animate }));
+  } else {
+    map.panTo(marker.getLatLng(), { animate });
+  }
+}
+
+/**
+ * Keeps the view useful:
+ * - results changed (search, category, nearby): fit them; in nearby mode with a known position,
+ *   frame the visitor and the closest businesses;
+ * - selection changed (list "Shfaq në hartë" or a marker): bring it into view, zooming a cluster
+ *   open if needed;
+ * - shown after being hidden (mobile list/map toggle): re-measure, then do whichever applies.
+ */
+function ViewController({
+  businesses,
+  userLocation,
+  selectedId,
+  fitResults,
+  markers,
+  cluster,
   animate,
 }: {
-  readonly target: BusinessView | undefined;
+  readonly businesses: readonly BusinessView[];
+  readonly userLocation: GeoPoint | null;
+  readonly selectedId: string | null | undefined;
+  readonly fitResults: boolean;
+  readonly markers: RefObject<Map<string, L.Marker>>;
+  readonly cluster: RefObject<L.MarkerClusterGroup | null>;
   readonly animate: boolean;
 }) {
   const map = useMap();
+  const firstFit = useRef(true);
+
+  const fit = useCallback(() => {
+    const framed = userLocation ? businesses.slice(0, NEARBY_FIT_COUNT) : businesses;
+    const points = framed.map((b) => L.latLng(b.latitude, b.longitude));
+    if (userLocation) points.push(L.latLng(userLocation.latitude, userLocation.longitude));
+    const options = { animate: animate && !firstFit.current };
+    firstFit.current = false;
+    if (points.length === 0) {
+      map.setView([PRISHTINA_CENTER.latitude, PRISHTINA_CENTER.longitude], 14, options);
+    } else if (points.length === 1) {
+      map.setView(points[0] as L.LatLng, FIT_MAX_ZOOM, options);
+    } else {
+      map.fitBounds(L.latLngBounds(points), {
+        ...options,
+        padding: [32, 32],
+        maxZoom: FIT_MAX_ZOOM,
+      });
+    }
+  }, [map, businesses, userLocation, animate]);
+
   useEffect(() => {
-    if (target) map.panTo([target.latitude, target.longitude], { animate });
-  }, [map, target, animate]);
+    if (fitResults) fit();
+  }, [fitResults, fit]);
+
+  useEffect(() => {
+    if (selectedId) reveal(map, markers.current.get(selectedId), cluster.current, animate);
+  }, [map, selectedId, markers, cluster, animate]);
+
+  const latest = useRef({ selectedId, fitResults });
+  useEffect(() => {
+    latest.current = { selectedId, fitResults };
+  }, [selectedId, fitResults]);
+
+  useEffect(() => {
+    const container = map.getContainer();
+    let hidden = container.clientWidth === 0;
+    const observer = new ResizeObserver(() => {
+      if (container.clientWidth === 0) {
+        hidden = true;
+        return;
+      }
+      map.invalidateSize({ animate: false });
+      if (!hidden) return;
+      hidden = false;
+      const { selectedId: id, fitResults: shouldFit } = latest.current;
+      if (id) reveal(map, markers.current.get(id), cluster.current, animate);
+      else if (shouldFit) fit();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map, fit, markers, cluster, animate]);
+
   return null;
 }
 
@@ -60,34 +163,31 @@ export default function DealsMap({
   onSelect,
   focus,
   zoom = 14,
+  discovery = false,
+  userLocation = null,
 }: DealsMapProps) {
   // Client-only component (loaded with ssr: false), so `window` exists on first render.
   const [reducedMotion] = useState(prefersReducedMotion);
-  const selected = useMemo(
-    () => businesses.find((b) => b.id === selectedId),
-    [businesses, selectedId],
-  );
+  const markers = useRef(new Map<string, L.Marker>());
+  const cluster = useRef<L.MarkerClusterGroup | null>(null);
   const center: [number, number] = focus
     ? [focus.latitude, focus.longitude]
     : [PRISHTINA_CENTER.latitude, PRISHTINA_CENTER.longitude];
 
-  return (
-    <MapContainer
-      center={center}
-      zoom={zoom}
-      scrollWheelZoom={false}
-      zoomAnimation={!reducedMotion}
-      fadeAnimation={!reducedMotion}
-      markerZoomAnimation={!reducedMotion}
-      className="h-full w-full"
-      aria-label={sq.map.label}
-    >
-      <TileLayer url={tiles.url} attribution={tiles.attribution} />
-      {businesses.map((business) => {
+  const markerElements = useMemo(
+    () =>
+      businesses.map((business) => {
         const isSelected = business.id === selectedId;
         return (
           <Marker
             key={business.id}
+            ref={(marker) => {
+              if (!marker) return;
+              markers.current.set(business.id, marker);
+              return () => {
+                markers.current.delete(business.id);
+              };
+            }}
             position={[business.latitude, business.longitude]}
             icon={icon(business, isSelected)}
             title={business.name}
@@ -114,8 +214,50 @@ export default function DealsMap({
             }}
           />
         );
-      })}
-      {onSelect ? <PanToSelected target={selected} animate={!reducedMotion} /> : null}
+      }),
+    [businesses, selectedId, onSelect],
+  );
+
+  return (
+    <MapContainer
+      center={center}
+      zoom={zoom}
+      scrollWheelZoom={false}
+      zoomAnimation={!reducedMotion}
+      fadeAnimation={!reducedMotion}
+      markerZoomAnimation={!reducedMotion}
+      className="h-full w-full"
+      aria-label={sq.map.label}
+    >
+      <TileLayer url={tiles.url} attribution={tiles.attribution} />
+      {discovery ? (
+        <MarkerClusterGroup ref={cluster} animate={!reducedMotion}>
+          {markerElements}
+        </MarkerClusterGroup>
+      ) : (
+        markerElements
+      )}
+      {userLocation ? (
+        <Marker
+          position={[userLocation.latitude, userLocation.longitude]}
+          icon={userIcon}
+          interactive={false}
+          keyboard={false}
+          zIndexOffset={-500}
+          alt={sq.map.userLocation}
+        />
+      ) : null}
+      {discovery || onSelect ? (
+        <ViewController
+          businesses={businesses}
+          userLocation={userLocation}
+          selectedId={selectedId}
+          fitResults={discovery}
+          markers={markers}
+          cluster={cluster}
+          animate={!reducedMotion}
+        />
+      ) : null}
     </MapContainer>
   );
 }

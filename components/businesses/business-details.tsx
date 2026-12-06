@@ -31,12 +31,17 @@ export function OpeningHours({ hours }: { readonly hours: OpeningHoursValue }) {
 /** FR-10: directions deep link (no API key), opens the user's maps app. */
 export function DirectionsButton({
   business,
+  variant = "primary",
+  className,
 }: {
   readonly business: Pick<Business, "latitude" | "longitude">;
+  readonly variant?: "primary" | "secondary";
+  readonly className?: string;
 }) {
   return (
     <ExternalButtonLink
-      variant="primary"
+      variant={variant}
+      className={className}
       href={googleMapsDirectionsUrl(business.latitude, business.longitude)}
     >
       <Navigation aria-hidden="true" className="size-4" />

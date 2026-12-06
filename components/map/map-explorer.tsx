@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { List, Map as MapIcon, MapPin, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { BusinessView } from "@/types/domain";
 import type { TileConfig } from "@/lib/map/tiles";
+import { DirectionsButton } from "@/components/businesses/business-details";
+import { ButtonLink } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { EmptyState } from "@/components/ui/layout";
 import { MapLoader } from "@/components/map/map-loader";
@@ -50,10 +52,33 @@ export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: Map
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = businesses.find((b) => b.id === selectedId) ?? null;
 
+  const userLocation = origin?.source === "you" ? origin.point : null;
+  const listItems = useRef(new Map<string, HTMLLIElement>());
+
   const showOnMap = (id: string) => {
     setSelectedId(id);
     setView("map");
   };
+
+  // A marker chosen on the map is highlighted and scrolled into view in the list (desktop; the
+  // mobile list is hidden while the map shows, so this is a no-op there).
+  useEffect(() => {
+    if (!selectedId) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    listItems.current
+      .get(selectedId)
+      ?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }, [selectedId]);
+
+  // Escape closes the preview.
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedId(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selectedId]);
 
   return (
     <div className="space-y-3">
@@ -100,6 +125,13 @@ export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: Map
               {businesses.map((business) => (
                 <li
                   key={business.id}
+                  ref={(element) => {
+                    if (!element) return;
+                    listItems.current.set(business.id, element);
+                    return () => {
+                      listItems.current.delete(business.id);
+                    };
+                  }}
                   className={cn(
                     "rounded-card border bg-white p-3 transition-colors duration-150",
                     business.id === selectedId ? "border-zinc-900" : "border-zinc-200",
@@ -131,13 +163,24 @@ export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: Map
             tiles={tiles}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            discovery
+            userLocation={userLocation}
           />
-          <div
-            aria-live="polite"
-            className="pointer-events-none absolute inset-x-3 bottom-3 z-[1000] sm:right-auto sm:w-80"
-          >
+          <div aria-live="polite">
             {selected ? (
-              <div className="pointer-events-auto rounded-card border border-zinc-200 bg-white p-4 shadow-lg">
+              <div
+                role="region"
+                aria-label={sq.map.previewLabel(selected.name)}
+                className={cn(
+                  // Mobile: bottom sheet over the page; desktop: card in the map's corner.
+                  "fixed inset-x-0 bottom-0 z-[1100] max-h-[60vh] overflow-y-auto rounded-t-card border-t border-zinc-200 bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(24,24,27,0.12)]",
+                  "lg:absolute lg:inset-x-auto lg:top-3 lg:right-3 lg:bottom-auto lg:z-[1000] lg:max-h-[calc(100%-1.5rem)] lg:w-80 lg:rounded-card lg:border lg:p-4 lg:shadow-lg",
+                )}
+              >
+                <div
+                  aria-hidden="true"
+                  className="mx-auto mb-2 h-1 w-10 rounded-full bg-zinc-300 lg:hidden"
+                />
                 <div className="flex items-start justify-between gap-2">
                   <BusinessSummary business={selected} distanceLabel={labels?.get(selected.id)} />
                   <button
@@ -148,6 +191,12 @@ export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: Map
                   >
                     <X aria-hidden="true" className="size-4" />
                   </button>
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <ButtonLink href={businessPath(selected.slug)} className="flex-1">
+                    {sq.map.viewBusiness}
+                  </ButtonLink>
+                  <DirectionsButton business={selected} variant="secondary" className="flex-1" />
                 </div>
               </div>
             ) : null}

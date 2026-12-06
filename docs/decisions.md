@@ -31,6 +31,7 @@ Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 | 023 | RLS helper functions live in a non-exposed `private` schema               | Accepted 2026-11-29 (M4, Security Advisor)                  |
 | 024 | Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`     | Accepted 2026-11-30 (owner, M4)                             |
 | 025 | Nearby sorting in the browser; location never leaves the device           | Accepted 2026-12-05 (owner, M5)                             |
+| 026 | Marker clustering with `leaflet.markercluster` 1.5.3                      | Accepted 2026-12-05 (owner, M5)                             |
 
 ---
 
@@ -311,3 +312,19 @@ approximate position; uncacheable). PostGIS (ADR-007, not needed at this size).
 **Consequences.** No location reaches the server or logs, and nearby pages stay cached. The cap
 must be revisited if the catalogue approaches 1 000 offers (then: bounding-box RPC without storing
 the position). Without JavaScript nearby mode shows the normal order.
+
+## ADR-026 — Marker clustering with `leaflet.markercluster` 1.5.3
+
+**Context.** FR-1 needs readable maps when many businesses sit in the centre; overlapping markers
+are hard to tap and to reach by keyboard.
+**Decision.** Owner decision 2026-12-05 (M5 plan): `leaflet.markercluster` (MIT, ~40 KB minified,
+loaded only in the map's client chunk) as a react-leaflet layer built with `@react-leaflet/core`
+(now a direct dependency because it is imported directly). Version 1.5.3, the long-stable line
+for Leaflet 1.9; 2.0.0 (released 2026-11-25) is deferred until it has a track record. Only
+`MarkerCluster.css` is used; cluster bubbles are our own near-black icons with an Albanian label
+("3 biznese. Zmadho për t’i parë."), focusable, and Enter/Space zoom into them. Clustering stops
+at zoom 17; the business-page mini-map does not cluster. Selecting a business from the list zooms
+its cluster open (`zoomToShowLayer`).
+**Alternatives.** Own grid clustering (more code to maintain); no clustering (overlapping markers).
+**Consequences.** One runtime dependency plus `@types/leaflet.markercluster` (dev). The plugin
+extends the global `L` that Leaflet 1.x sets; moving to Leaflet 2 requires markercluster 2.
