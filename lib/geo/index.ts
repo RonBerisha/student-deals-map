@@ -23,3 +23,34 @@ export function googleMapsDirectionsUrl(latitude: number, longitude: number): st
   const destination = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
+
+export type GeoPoint = { readonly latitude: number; readonly longitude: number };
+
+const EARTH_RADIUS_METERS = 6_371_008.8;
+
+/** Great-circle (haversine) distance in metres; accurate to well under 1 % at city scale. */
+export function distanceMeters(from: GeoPoint, to: GeoPoint): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLatitude = toRadians(to.latitude - from.latitude);
+  const dLongitude = toRadians(to.longitude - from.longitude);
+  const a =
+    Math.sin(dLatitude / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) *
+      Math.cos(toRadians(to.latitude)) *
+      Math.sin(dLongitude / 2) ** 2;
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/**
+ * FR-5: items with their distance from `origin`, nearest first. The sort is stable, so items at
+ * the same place (several offers of one business) keep their incoming order.
+ */
+export function sortByDistance<T>(
+  items: readonly T[],
+  origin: GeoPoint,
+  pointOf: (item: T) => GeoPoint,
+): Array<{ readonly item: T; readonly distance: number }> {
+  return items
+    .map((item) => ({ item, distance: distanceMeters(origin, pointOf(item)) }))
+    .sort((a, b) => a.distance - b.distance);
+}

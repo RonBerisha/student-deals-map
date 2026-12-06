@@ -2,7 +2,8 @@
 
 > Status: **Implemented (Milestone 4)** in `supabase/migrations/*.sql`, which are the source of truth;
 > this document must be kept in sync. Tests: `supabase/tests/*.test.sql` (pgTAP, `npm run db:test`).
-> Deferred by owner decision (2026-11-29): `nearby_deals` → Milestone 5; `approve_submission` and
+> Deferred by owner decision (2026-11-29): `nearby_deals` → Milestone 5 (2026-12-05: dropped, sorting
+> happens in the browser, ADR-025); `approve_submission` and
 > `admin_dashboard_stats` → Milestone 7; `purge_expired_personal_data` → Milestone 8.
 
 Conventions:
@@ -217,17 +218,17 @@ Index: (`entity_table`, `entity_id`, `created_at desc`); (`created_at desc`).
 
 ## 4. Functions
 
-| Function                                                         | Security                 | Called by                 | Purpose                                                                                                                  |
-| ---------------------------------------------------------------- | ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `set_updated_at()`                                               | trigger                  | triggers                  | Maintain `updated_at`                                                                                                    |
-| `normalize_search(text)`                                         | IMMUTABLE                | generated columns, search | `lower(unaccent(...))` via immutable wrapper                                                                             |
-| `today_local()`                                                  | STABLE                   | policies, queries         | Current date in Europe/Belgrade                                                                                          |
-| `private.is_admin()` (schema not exposed by the Data API)        | SECURITY DEFINER, STABLE | RLS policies              | `auth.uid()` in active `admins` AND `auth.jwt()->>'aal' = 'aal2'`                                                        |
-| `search_deals(q, category, max_results, skip)`                   | INVOKER                  | public                    | Every term (unaccent, substring) in title/business/category/neighbourhood; public-only; ≤ 100 rows (M4)                  |
-| `nearby_deals(lat, lng, radius_m, category_slug, limit)`         | INVOKER                  | public                    | Bounding-box prefilter + haversine distance, sorted                                                                      |
-| `approve_submission(submission_id, business jsonb, deals jsonb)` | INVOKER (RLS: admin)     | admin action              | Transaction: create/update business + deals (published, verified now), set submission approved + `resulting_business_id` |
-| `admin_dashboard_stats()`                                        | INVOKER (RLS: admin)     | admin dashboard           | Aggregated counts                                                                                                        |
-| `purge_expired_personal_data()`                                  | SECURITY DEFINER         | pg_cron                   | Null out contact data / IP hashes after retention period (D-12)                                                          |
+| Function                                                         | Security                 | Called by                 | Purpose                                                                                                                                                                       |
+| ---------------------------------------------------------------- | ------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `set_updated_at()`                                               | trigger                  | triggers                  | Maintain `updated_at`                                                                                                                                                         |
+| `normalize_search(text)`                                         | IMMUTABLE                | generated columns, search | `lower(unaccent(...))` via immutable wrapper                                                                                                                                  |
+| `today_local()`                                                  | STABLE                   | policies, queries         | Current date in Europe/Belgrade                                                                                                                                               |
+| `private.is_admin()` (schema not exposed by the Data API)        | SECURITY DEFINER, STABLE | RLS policies              | `auth.uid()` in active `admins` AND `auth.jwt()->>'aal' = 'aal2'`                                                                                                             |
+| `search_deals(q, category, max_results, skip)`                   | INVOKER                  | public                    | Every term matches title/business/category/neighbourhood (unaccent substring, or trigram word similarity ≥ 0.5 for 4+ chars, M5); best matches first; public-only; ≤ 100 rows |
+| ~~`nearby_deals(lat, lng, radius_m, category_slug, limit)`~~     | —                        | —                         | Not built: replaced by browser-side distance sorting (ADR-025); no position reaches the server                                                                                |
+| `approve_submission(submission_id, business jsonb, deals jsonb)` | INVOKER (RLS: admin)     | admin action              | Transaction: create/update business + deals (published, verified now), set submission approved + `resulting_business_id`                                                      |
+| `admin_dashboard_stats()`                                        | INVOKER (RLS: admin)     | admin dashboard           | Aggregated counts                                                                                                                                                             |
+| `purge_expired_personal_data()`                                  | SECURITY DEFINER         | pg_cron                   | Null out contact data / IP hashes after retention period (D-12)                                                                                                               |
 
 Public functions run as the caller (`SECURITY INVOKER`), so RLS still applies.
 `EXECUTE` on admin functions is revoked from `anon`.

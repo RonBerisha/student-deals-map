@@ -31,3 +31,30 @@ export function markerHtml(icon: CategoryIcon, selected: boolean): string {
     `${selected ? ";outline:2px solid #18181b" : ""}"></span></span>`
   );
 }
+
+/** Cluster bubble (FR-1 clustering): near-black with the count; area grows with the count. */
+export function clusterSize(count: number): number {
+  return count < 10 ? 40 : count < 50 ? 44 : 52;
+}
+
+/** `label` is a constant Albanian string with a number in it (no user data). */
+export function clusterHtml(count: number, label: string): string {
+  return (
+    `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;` +
+    `border-radius:9999px;background:#18181b;color:#fff;font-size:14px;font-weight:600;` +
+    `border:3px solid #fff;box-shadow:0 1px 4px rgba(24,24,27,.45)">` +
+    `<span aria-hidden="true">${count}</span><span class="sr-only">${label}</span></span>`
+  );
+}
+
+/** FR-5 "you are here": a ringed dot, not interactive, distinct from business markers. */
+export const USER_LOCATION_SIZE = 22;
+
+export function userLocationHtml(): string {
+  return (
+    `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:#fff;` +
+    `box-shadow:0 0 0 6px rgba(24,24,27,.15),0 1px 4px rgba(24,24,27,.45);padding:4px">` +
+    `<span style="display:block;width:100%;height:100%;border-radius:9999px;background:#18181b">` +
+    `</span></span>`
+  );
+}

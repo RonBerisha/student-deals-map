@@ -1,11 +1,12 @@
--- search_deals(): accent-insensitive terms, category filter, public-only, wildcard escaping, limits.
+-- search_deals(): accent-insensitive terms, typo tolerance (M5), relevance order, category filter,
+-- public-only, wildcard escaping, limits.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 -- Isolate from the demo seed (supabase/seed.sql); the final rollback restores it.
 truncate public.categories, public.businesses, public.deals, public.submissions, public.reports, public.audit_log cascade;
 
-select plan(14);
+select plan(21);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@example.test');
 insert into public.admins (id, email, full_name) values ('a0000000-0000-0000-0000-000000000001', 'admin@example.test', 'Admin');
@@ -44,12 +45,32 @@ select is((select count(*)::int from public.search_deals('%')), 1, '% is a liter
 select is((select count(*)::int from public.search_deals('_')), 0, '_ is a literal character, not a wildcard');
 select is((select count(*)::int from public.search_deals(null, null, 1)), 1, 'max_results limits rows');
 select is((select count(*)::int from public.search_deals(null, null, 5000)), 3, 'max_results is capped (100) without failing');
+
+-- Typo tolerance (FR-3): pg_trgm word similarity >= 0.5 for terms of 4+ characters.
+select is((select deal_title from public.search_deals('byrk')), 'Kos falas me byrek', '"byrk" finds "byrek" (typo)');
+select is((select count(*)::int from public.search_deals('kafne')), 2, '"kafne" finds the "Kafene" category (typo)');
+select is((select count(*)::int from public.search_deals('kso')), 0, 'terms under 4 characters are not fuzzy-matched');
+select is((select count(*)::int from public.search_deals('byrk ulpiana')), 1, 'fuzzy and exact terms combine; every term must match');
+select is((select count(*)::int from public.search_deals('zzzzzz')), 0, 'unrelated terms match nothing');
+reset role;
+
+-- Relevance: an exact match ranks above a fresher fuzzy match ("byreek" ~ "byrek").
+insert into public.deals (business_id, title, discount_type, discount_value, status, last_verified_at, expires_at) values
+  ('b0000000-0000-0000-0000-000000000001', 'Byreek me spinaq', 'free_item', null, 'published', now() + interval '1 hour', null);
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+select is(
+  (select array_agg(deal_title) from public.search_deals('byrek')),
+  array['Kos falas me byrek', 'Byreek me spinaq'],
+  'with a query, exact matches come before fuzzy ones'
+);
+select is((select deal_title from public.search_deals() limit 1), 'Byreek me spinaq', 'without a query, most recently verified first');
 reset role;
 
 -- Admins get the same public-only results from this public function.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}';
-select is((select count(*)::int from public.search_deals()), 3, 'admin: search is still public-only');
+select is((select count(*)::int from public.search_deals()), 4, 'admin: search is still public-only');
 reset role;
 
 select is((select prosecdef from pg_proc where proname = 'search_deals'), false, 'search_deals is SECURITY INVOKER');

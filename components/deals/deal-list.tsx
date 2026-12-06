@@ -3,12 +3,23 @@ import { DealCard } from "@/components/deals/deal-card";
 import { Skeleton } from "@/components/ui/layout";
 import { sq } from "@/lib/i18n/sq";
 
-export function DealGrid({ deals }: { readonly deals: readonly DealView[] }) {
+type DealGridProps = {
+  readonly deals: readonly DealView[];
+  /** Nearby mode: distance label per deal id (FR-5). */
+  readonly distanceLabels?: ReadonlyMap<string, string> | undefined;
+};
+
+export function DealGrid({ deals, distanceLabels }: DealGridProps) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {deals.map((deal) => (
         <li key={deal.id} className="flex">
-          <DealCard deal={deal} headingLevel="h2" className="w-full" />
+          <DealCard
+            deal={deal}
+            headingLevel="h2"
+            distanceLabel={distanceLabels?.get(deal.id)}
+            className="w-full"
+          />
         </li>
       ))}
     </ul>

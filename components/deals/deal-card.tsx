@@ -17,6 +17,8 @@ type DealCardProps = {
   /** Hide the business header on the business's own page. */
   readonly showBusiness?: boolean;
   readonly headingLevel?: "h2" | "h3";
+  /** Nearby mode (FR-5): "350 m larg" or "1,2 km nga qendra". */
+  readonly distanceLabel?: string | undefined;
   readonly className?: string;
 };
 
@@ -25,6 +27,7 @@ export function DealCard({
   deal,
   showBusiness = true,
   headingLevel = "h3",
+  distanceLabel,
   className,
 }: DealCardProps) {
   const Heading = headingLevel;
@@ -46,6 +49,14 @@ export function DealCard({
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="truncate">{deal.business.neighborhood}</span>
+                  </>
+                ) : null}
+                {distanceLabel ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0 font-medium text-zinc-900 tabular-nums">
+                      {distanceLabel}
+                    </span>
                   </>
                 ) : null}
               </p>
