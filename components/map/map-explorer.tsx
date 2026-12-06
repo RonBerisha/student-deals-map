@@ -10,6 +10,7 @@ import { DirectionsButton } from "@/components/businesses/business-details";
 import { ButtonLink } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { EmptyState } from "@/components/ui/layout";
+import { MAP_OVERLAY_ATTRIBUTE } from "@/components/map/map-overlay";
 import { MapLoader } from "@/components/map/map-loader";
 import { NearbyStatus } from "@/components/search/nearby-status";
 import { useNearbyOrigin } from "@/hooks/use-nearby-origin";
@@ -171,6 +172,7 @@ export function MapExplorer({ businesses: unsorted, tiles, nearby = false }: Map
               <div
                 role="region"
                 aria-label={sq.map.previewLabel(selected.name)}
+                {...{ [MAP_OVERLAY_ATTRIBUTE]: true }}
                 className={cn(
                   // Mobile: bottom sheet over the page; desktop: card in the map's corner.
                   "fixed inset-x-0 bottom-0 z-[1100] max-h-[60vh] overflow-y-auto rounded-t-card border-t border-zinc-200 bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(24,24,27,0.12)]",

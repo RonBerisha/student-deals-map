@@ -113,7 +113,8 @@ test.describe("map page", () => {
 
   test("selects a marker with the keyboard (Enter) and closes the preview", async ({ page }) => {
     await page.goto("/harta");
-    const marker = page.locator(".leaflet-marker-icon").first();
+    // Business markers carry an aria-label; cluster bubbles are labelled by their content.
+    const marker = page.locator(".leaflet-marker-icon[aria-label]").first();
     const fallback = page.getByText(sq.map.unavailable);
     await expect(marker.or(fallback)).toBeVisible();
     test.skip(await fallback.isVisible(), "no tile provider configured for this run");

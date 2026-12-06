@@ -32,6 +32,7 @@ Decision IDs (D-xx) refer to `PROJECT_PLAN.md` §15.
 | 024 | Staging in Frankfurt, loaded only via CLI; functions pinned to `fra1`     | Accepted 2026-11-30 (owner, M4)                             |
 | 025 | Nearby sorting in the browser; location never leaves the device           | Accepted 2026-12-05 (owner, M5)                             |
 | 026 | Marker clustering with `leaflet.markercluster` 1.5.3                      | Accepted 2026-12-05 (owner, M5)                             |
+| 027 | Mobile map preview sheet may cover markers (WCAG 2.5.8 equivalent)        | Accepted 2026-12-06 (owner, M5)                             |
 
 ---
 
@@ -328,3 +329,17 @@ its cluster open (`zoomToShowLayer`).
 **Alternatives.** Own grid clustering (more code to maintain); no clustering (overlapping markers).
 **Consequences.** One runtime dependency plus `@types/leaflet.markercluster` (dev). The plugin
 extends the global `L` that Leaflet 1.x sets; moving to Leaflet 2 requires markercluster 2.
+
+## ADR-027 — Mobile map preview sheet may cover markers (WCAG 2.5.8 "equivalent")
+
+**Context.** On phones the business preview is a bottom sheet over the page (M5 plan). While it
+is open it can partly cover other map markers, and axe then reports `target-size` (under 24 px)
+for them, in roughly one of ten WebKit runs.
+**Decision.** Owner decision 2026-12-06: keep the sheet. The selected marker is always panned into
+the uncovered part of the map. Other markers rely on WCAG 2.5.8's "equivalent" exception: every
+marker's function is available through the list's 44 px "Shfaq në hartë" buttons, and closing the
+sheet (button or Escape) uncovers the map. The axe scan with the preview open ignores
+`target-size` on `.leaflet-marker-icon` only; all other rules and elements stay checked.
+**Alternatives.** Preview card in the page below the map on phones (no overlap, less map-like).
+**Consequences.** The exception is limited to that one scan; the manual accessibility pass in
+Milestone 8 re-checks the sheet.

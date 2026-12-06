@@ -45,12 +45,15 @@ export function LiveSearchBox({ className }: LiveSearchBoxProps) {
     }
   }, [urlQuery]);
 
-  useEffect(
-    () => () => {
+  // Text typed before hydration fired no change event: search for it once (via the form's own
+  // submit handler below). Also clears a pending debounce on unmount.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (input && input.value.trim() !== lastSent.current) input.form?.requestSubmit();
+    return () => {
       if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const navigate = (query: string) => {
     if (timer.current) clearTimeout(timer.current);

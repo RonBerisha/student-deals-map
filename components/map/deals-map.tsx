@@ -11,6 +11,7 @@ import type { TileConfig } from "@/lib/map/tiles";
 import { PRISHTINA_CENTER, type GeoPoint } from "@/lib/geo";
 import { sq } from "@/lib/i18n/sq";
 import { MarkerClusterGroup } from "@/components/map/marker-cluster-group";
+import { MAP_OVERLAY_ATTRIBUTE } from "@/components/map/map-overlay";
 import {
   USER_LOCATION_SIZE,
   markerHtml,
@@ -58,6 +59,29 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/**
+ * Where to put a revealed marker: the centre of the part of the map that is on screen and not
+ * under a full-width overlay at the bottom (the mobile preview sheet). Returns the latitude/longitude
+ * to pan to so that the marker lands there.
+ */
+function unobscuredTarget(map: L.Map, position: L.LatLng): L.LatLng {
+  const container = map.getContainer().getBoundingClientRect();
+  const overlay = document.querySelector(`[${MAP_OVERLAY_ATTRIBUTE}]`)?.getBoundingClientRect();
+  const visibleTop = Math.max(container.top, 0);
+  const sheetCoversBottom =
+    overlay && overlay.left <= container.left + 1 && overlay.top < container.bottom;
+  const visibleBottom = Math.min(
+    container.bottom,
+    sheetCoversBottom ? overlay.top : container.bottom,
+    window.innerHeight,
+  );
+  if (visibleBottom - visibleTop < 48) return position; // nothing sensible to aim for
+  const wantedY = (visibleTop + visibleBottom) / 2 - container.top;
+  const shift = container.height / 2 - wantedY;
+  const zoom = map.getZoom();
+  return map.unproject(map.project(position, zoom).add([0, shift]), zoom);
+}
+
 /** Pans to a marker, zooming its cluster open first when it is hidden inside one. */
 function reveal(
   map: L.Map,
@@ -66,10 +90,11 @@ function reveal(
   animate: boolean,
 ): void {
   if (!marker) return;
+  const pan = () => map.panTo(unobscuredTarget(map, marker.getLatLng()), { animate });
   if (group?.hasLayer(marker)) {
-    group.zoomToShowLayer(marker, () => map.panTo(marker.getLatLng(), { animate }));
+    group.zoomToShowLayer(marker, pan);
   } else {
-    map.panTo(marker.getLatLng(), { animate });
+    pan();
   }
 }
 
