@@ -34,8 +34,8 @@ type RawSearchParams = Readonly<Record<string, string | string[] | undefined>>;
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Highest page reachable through `faqe` (100 results per page). */
-export const MAX_PAGE = 50;
+/** Highest page reachable through `faqe`: 10 × 100 results, the same bound as nearby mode. */
+export const MAX_PAGE = 10;
 
 /** Untrusted URL input → bounded discovery filters. Invalid values are dropped, never echoed raw. */
 export function parseDiscoveryParams(params: RawSearchParams): {

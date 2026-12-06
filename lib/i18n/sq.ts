@@ -73,6 +73,8 @@ export const sq = {
     title: "Ofertat për studentë",
     lead: "Të gjitha ofertat aktive dhe të verifikuara në Prishtinë.",
     count: (n: number) => (n === 1 ? "1 ofertë" : `${n} oferta`),
+    countMore: (n: number) => `${n}+ oferta`,
+    showMore: "Shfaq më shumë",
     resultsFor: (query: string) => `Rezultatet për „${query}”`,
     emptyTitle: "Nuk u gjet asnjë ofertë",
     emptyText: "Provo një fjalë tjetër kërkimi ose zgjidh një kategori tjetër.",

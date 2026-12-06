@@ -9,8 +9,8 @@ import { CategoryChips } from "@/components/search/category-chips";
 import { LiveSearchBox } from "@/components/search/live-search-box";
 import { NearbyToggle } from "@/components/search/nearby-toggle";
 import { SearchBar } from "@/components/search/search-bar";
-import { getActiveDeals, getAllActiveDeals, getCategories } from "@/lib/data/catalog";
-import { parseDiscoveryParams, routes } from "@/lib/routes";
+import { getActiveDealsPage, getAllActiveDeals, getCategories } from "@/lib/data/catalog";
+import { MAX_PAGE, discoveryHref, parseDiscoveryParams, routes } from "@/lib/routes";
 import { sq } from "@/lib/i18n/sq";
 
 export const metadata: Metadata = {
@@ -37,12 +37,14 @@ export default function DealsPage({ searchParams }: PageProps<"/ofertat">) {
 }
 
 async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searchParams">) {
-  const { q, kategoria, afer } = parseDiscoveryParams(await searchParams);
+  const { q, kategoria, afer, faqe } = parseDiscoveryParams(await searchParams);
   const filters = { query: q, categorySlug: kategoria };
-  const [categories, deals] = await Promise.all([
+  const [categories, { deals, hasMore }] = await Promise.all([
     getCategories(),
     // Nearby mode sorts in the browser, so it needs every match (ADR-025).
-    afer ? getAllActiveDeals(filters) : getActiveDeals(filters),
+    afer
+      ? getAllActiveDeals(filters).then((all) => ({ deals: all, hasMore: false }))
+      : getActiveDealsPage(filters, faqe),
   ]);
   const filtered = Boolean(q || kategoria || afer);
 
@@ -58,7 +60,7 @@ async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searc
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-zinc-600">
           {q ? `${sq.deals.resultsFor(q)} · ` : ""}
-          {sq.deals.count(deals.length)}
+          {hasMore ? sq.deals.countMore(deals.length) : sq.deals.count(deals.length)}
         </p>
         <NearbyToggle pathname={routes.deals} query={q} kategoria={kategoria} active={afer} />
       </div>
@@ -66,7 +68,21 @@ async function DealsResults({ searchParams }: Pick<PageProps<"/ofertat">, "searc
         afer ? (
           <NearbyDealGrid deals={deals} />
         ) : (
-          <DealGrid deals={deals} />
+          <>
+            <DealGrid deals={deals} />
+            {hasMore && faqe < MAX_PAGE ? (
+              <div className="flex justify-center">
+                {/* A plain link (works without JavaScript); the next page's rows are appended. */}
+                <ButtonLink
+                  href={discoveryHref(routes.deals, { q, kategoria, faqe: faqe + 1 })}
+                  variant="secondary"
+                  scroll={false}
+                >
+                  {sq.deals.showMore}
+                </ButtonLink>
+              </div>
+            ) : null}
+          </>
         )
       ) : (
         <EmptyState
