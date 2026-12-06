@@ -31,7 +31,11 @@ Businesses submit listings without accounts; invite-only admins moderate and ver
   Frankfurt) loaded via CLI and verified, advisors clean, Auth hardened, functions pinned to `fra1`
   (`vercel.json`), preview verified. Completion audit 2026-11-30. Carried to Milestone 9: production-safe
   categories seed (finding A2). Checklist: `PROJECT_PLAN.md` §19.
-- Do not start Milestone 5 without explicit owner approval.
+- **Milestone 5 — Interactive map & discovery:** implemented on `feat/m5-discovery` (plan approved 2026-12-05):
+  typo-tolerant search, search as you type, "Afër meje" sorted in the browser (ADR-025), marker clustering
+  (ADR-026), map preview sheet/card, list ↔ map sync, paging. Audit 2026-12-06. Pending: staging migration (owner),
+  preview check, PR, owner approval. Checklist: `PROJECT_PLAN.md` §20.
+- Do not start Milestone 6 without explicit owner approval.
 
 Update this section at the end of every milestone.
 
@@ -107,7 +111,9 @@ E2E/DB tests pass; docs updated; result reported with the commands actually run.
 - Cache Components: read `searchParams`/runtime data inside `<Suspense>`; compute "today" only inside
   `'use cache'` functions; dynamic routes need `generateStaticParams` (≥ 1 param). A request-time
   `notFound()` answers 200 + `noindex` on the first request (soft 404, accepted in ADR-020).
-- URL search params hold discovery state (`q`, `kategoria`, `afer`); no global state library.
+- URL search params hold discovery state (`q`, `kategoria`, `afer`, `faqe`); no global state library.
+- Nearby (ADR-025): the position lives only in `lib/geo/location.ts` memory; never send it to the server, store it
+  or put it in a URL. Ask for it only from a click; `resumeLocationIfGranted` is the only silent path.
 
 ## Database rules
 

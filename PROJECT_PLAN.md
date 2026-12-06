@@ -1,7 +1,7 @@
 # Student Deals Map — Project Plan
 
-> Status: **Milestone 4 — Database & backend integration: approved by the owner 2026-11-30** (finding A2 moved to Milestone 9). Milestone 5 starts only after explicit owner approval — see §19
-> Last updated: 2026-11-30
+> Status: **Milestone 5 — Interactive map & discovery: implemented on `feat/m5-discovery`, awaiting owner review** (staging migration and preview check pending) — see §20. Milestone 4 approved 2026-11-30.
+> Last updated: 2026-12-06
 > Companion documents: [`CLAUDE.md`](CLAUDE.md) · [`docs/database.md`](docs/database.md) · [`docs/decisions.md`](docs/decisions.md)
 
 ---
@@ -938,3 +938,41 @@ Owner-approved recommended scope.
       separate from demo data, but `supabase/seed.sql` mixes both. Before production data: split the seed or add a
       categories migration (production is pushed without `--include-seed`, ADR-017/024)
 - [x] **Owner approved Milestone 4** (2026-11-30)
+
+## 20. Milestone 5 checklist
+
+Branch `feat/m5-discovery`. Owner approved the 7-stage plan on 2026-12-05 with nearby sorting in the browser
+(ADR-025) and `leaflet.markercluster` (ADR-026).
+
+- [x] Stage 1 — typo-tolerant `search_deals` (migration `20261205233246`): pg_trgm word similarity ≥ 0.5 for terms of
+      4+ characters, accent-insensitive substrings as before; best matches first, then most recently verified; pgTAP
+- [x] Stage 2 — search as you type on `/ofertat` and `/harta` (300 ms, `router.replace`, URL `?q=`), plain GET form
+      without JavaScript, chips keep the query; discovery params `afer` and `faqe`
+- [x] Stage 3 — "Afër meje" (FR-5): position only on a click, kept in memory in the tab, never sent or stored; URL holds
+      only `afer=1`; a shared link fetches silently only if permission was already granted; distance sort and labels
+      ("350 m larg", "1,2 km nga qendra"); denied/unavailable → Albanian message + Prishtinë-centre fallback (ADR-025)
+- [x] Stage 4 — map: clustering with keyboard-reachable, labelled bubbles (ADR-026); fit to results (nearby: visitor +
+      five closest); "you are here" dot; list ↔ map sync (reveal inside clusters, scroll/highlight list item); preview
+      as a bottom sheet on phones and a corner card on desktop with "Shiko biznesin" and directions; Escape closes
+- [x] Stage 5 — "Shfaq më shumë" (`?faqe=`, up to 10 × 100); nearby list and map load every match (cap 1 000)
+- [x] Stage 6 — tests: unit (distance, rounding, location store, params, paging) and component (search box, nearby
+      toggle/status/grid, distance label); E2E on desktop, Android and iPhone: search → category → nearby (allowed and
+      denied) → map preview → business page, shared nearby link, cluster reveal; axe on nearby pages and open preview
+- [x] Lighthouse mobile 2026-12-06 (local production build, OSM tiles, simulated throttling):
+      home perf 89 · a11y 100 · BP 100 · SEO 100 (LCP 1.0 s, TBT 440 ms, CLS 0);
+      map 88 · 100 · 96 · 100 (LCP 3.2 s from map tiles, TBT 270 ms, CLS 0);
+      business 97 · 100 · 100 · 100 (LCP 0.8 s, TBT 180 ms, CLS 0). NFR targets (LCP ≤ 2.5 s, CLS ≤ 0.1 on home and
+      business) met; home TBT and the map's LCP go to the Milestone 8 performance budget
+- [x] **Owner decision 2026-12-06 (ADR-027):** the mobile preview sheet may partly cover other markers (axe
+      `target-size`); WCAG 2.5.8 "equivalent" exception accepted; only that scan ignores marker target size
+- [x] Completion audit 2026-12-06: `db:reset` + pgTAP 156/156; type/seed drift none; `npm run check` (126 unit tests);
+      production-gate build clean (78 files, no demo data); Playwright 132 passed / 72 skipped (desktop-only responsive
+      by design) against the production build with the CI placeholder tiles; `npm audit --omit=dev` 0 vulnerabilities
+      (one low dev-only advisory in typescript-eslint's `minimatch`, left to Dependabot)
+- [ ] **Owner:** apply migration `20261205233246` to staging (`supabase db push`, password at a hidden prompt)
+- [ ] Preview verified against staging (typo search, nearby, clusters, paging), PR with green CI
+- [ ] **Owner approved Milestone 5**
+
+Known limitations: without JavaScript nearby mode shows the normal order; after Enter on a cluster bubble the
+keyboard focus returns to the page (the bubble is replaced by its markers); the category page still shows at most
+100 offers (link to `/ofertat?kategoria=` for more is a Milestone 8 candidate).
